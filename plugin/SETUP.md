@@ -22,8 +22,9 @@ effective L0 and introduces no account-selected YipYap items.
 The hosted YipYap connector is the primary product surface for claude.ai, the
 Claude mobile app, and ChatGPT; nothing is installed there. This plugin is the
 developer-host add-on for Claude Code and Codex. Install it from the `yipyap`
-marketplace at the official public repository, pinned to an immutable release
-tag, then fully restart the host and open a new session:
+marketplace at the official public repository, whose default branch moves only
+when a signed release is promoted, then fully restart the host and open a new
+session:
 
 ```sh
 claude plugin marketplace add MagneumCo/yipyap-language
@@ -31,7 +32,7 @@ claude plugin install yipyap-language@yipyap
 ```
 
 ```sh
-codex plugin marketplace add MagneumCo/yipyap-language --ref v0.3.6
+codex plugin marketplace add MagneumCo/yipyap-language
 codex plugin add yipyap-language@yipyap
 ```
 

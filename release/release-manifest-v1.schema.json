@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/bdilabs247/yipyap-language/blob/main/release/release-manifest-v1.schema.json",
+  "$id": "https://github.com/MagneumCo/yipyap-language/blob/main/release/release-manifest-v1.schema.json",
   "title": "YipYap public release manifest v1",
   "$comment": "Interchange schema only. The shipped verifier is normative for canonical JSON, bytewise path ordering, case-fold collisions, ancestor-file conflicts, content-root recomputation, exact identity parity, and total byte bounds.",
   "type": "object",
@@ -26,7 +26,7 @@
     "pluginId": { "const": "yipyap-language" },
     "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*)?$" },
     "releaseTag": { "type": "string", "pattern": "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*)?$" },
-    "repository": { "const": "bdilabs247/yipyap-language" },
+    "repository": { "const": "MagneumCo/yipyap-language" },
     "channel": { "const": "stable" },
     "releaseSequence": { "type": "integer", "minimum": 1 },
     "activation": { "const": "restart-new-root" },

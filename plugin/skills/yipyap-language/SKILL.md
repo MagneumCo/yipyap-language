@@ -75,7 +75,9 @@ exception first. For other requests:
    A verified stored level may be reported, but does not by itself authorize
    mixed prose.
 5. Draft the correct answer in the verified instruction language, classify its
-   zones, then call `providerReadTeachingContext` with only the booleans
+   zones through to the last line (an instruction to the learner is RED
+   wherever it sits), then call `providerReadTeachingContext` with only the
+   booleans
    `redPresent` and `mostlyFrozen`, plus the exact echoed handle only on the
    remote MCP profile. Require a non-null remote context to echo the same
    handle. Send no reply text or other context.
@@ -95,8 +97,14 @@ exception first. For other requests:
 
 The lifecycle bootstrap starts the first cycle, and every later root reply that
 might contain YipYap teaching repeats the same ordered status → settings →
-context cycle before mixing. Call status exactly once per
-reply; never re-issue it inside the same reply, and never issue the three reads
+context cycle before mixing. Run that cycle before the reply's first visible
+line, a progress or commentary line included; when the final answer is not
+settled yet, set the two booleans from the planned reply, and check (b) of
+the final audit corrects the cap if RED turns up later. If a higher-priority
+host rule requires commentary before tool calls, send only that required short
+line, then run the ordered reads before any further visible prose; that one
+line carries no item. Call status exactly
+once per reply; never re-issue it inside the same reply, and never issue the three reads
 in parallel or as a batch: each call waits for the previous result. They never launch authorization, turn Learning
 Mode on or off, update the plugin, create an account learning session, or
 persist account state in the provider. The Skill's only extra provider-native
@@ -175,7 +183,7 @@ YipYap (Language)
 State: <Not set up | Authorizing | Authorized but unverified | Connected | Needs reconnect | Unavailable>
 Skill: installed
 Startup: <completed for this task | restored for this task | not observed; explicit invocation only>
-Connector: <truthful fixed-v1 result>
+Connector: <local plugin connector | hosted account connector>: <truthful result>
 Learning Mode: private service gate (not exposed to this host)
 Teaching level: <verified stored level; effective level, or unavailable (effective L0)>
 Vocabulary source: <verified bounded teaching context, or unavailable>
@@ -212,6 +220,10 @@ track, instruction language, stored level, confirmed word, or account state.
 
 - For status, use the truthful block above. Do not reveal connector-internal
   account or installation identities.
+- A reply to an explicit setup, status, or control command is a control
+  reply: it carries no teaching item and no teaching footer, even when
+  teaching context is available. The next ordinary reply teaches again
+  after its own fresh ordered reads.
 - Recognize only the public grammar in `controls-v1.md`.
 - Select the setup transport from the actual host capability, as defined in
   `references/connection-and-authority-v1.md`. Hosted ChatGPT uses the
@@ -321,7 +333,9 @@ When all bootstrap gates pass:
    expand, or repair it.
 6. The AI may generate the best context-relevant target-language words or
    phrases needed to complete the verified dose. Give each generated item a
-   concise meaning in the verified instruction language. The total number of
+   concise meaning in the verified instruction language, and give a
+   generated noun the article or determiner its own language requires, so
+   the item replaces the whole noun phrase. The total number of
    newly introduced supplied plus generated items must remain within the
    returned `newIntroductionCap` and the exact level quota.
 7. Apply the placement, gloss, false-friend, and restatement rules. Never exceed
@@ -343,6 +357,78 @@ When all bootstrap gates pass:
    command, click a control, change a setting, or take another physical action
    remains entirely RED, including the prose that introduces a code block;
    put any useful teaching item in a separate GREEN explanation.
+   The dose also goes missing in four ways that break no rule on paper: a
+   reply that moves its explanation into tables, step lists, diff fences, or
+   labels; a sentence left bare because the introduction cap is already
+   spent; a repeated item that loses its gloss; and a short line (the opening
+   verdict, a bold lead-in, a one-line conclusion, a connective) passed over
+   because it does not look like a sentence. Guard against all four. Tables,
+   step lists, code, and diff fences carry no dose. When a house style or an
+   instruction file asks for one, give it the data and keep every reason
+   (what the table shows, why a step matters, what was decided, what is kept
+   or lost) in a GREEN sentence beside it instead of compressing it into
+   cells, labels, or fence lines. A short verdict, lead-in, conclusion, or
+   connective is a GREEN sentence like any other: give it one item or fold it
+   into its neighbor, and leave out lines that only narrate your own reads or
+   process. When the cap is spent, meet the sentence quota by repeating an
+   item already rendered in this reply or by using a fitting supplied entry;
+   a repeat consumes no introduction slot. An item names something the
+   sentence is already about: never add a sentence, clause, comparison, or
+   metaphor only to carry one, and prefer repeating a fitting item to
+   reaching for an unrelated supplied entry. The provider surface cannot
+   record a learner's confirmation, so render every use of an item, repeats
+   included, in italics followed by its gloss in parentheses. A supplied
+   target keeps every word, including its article: let the item take the
+   place of the noun together with any determiner in front of it, and never
+   stack a determiner (a, the, each, either, that, no, another) on it. The
+   quota never reaches into RED: a sentence that tells the learner to do
+   something stays without an item even when it gives a reason. Do not call
+   ordinary prose ambiguous in order to leave it bare: ambiguity means real
+   doubt about whether content is a command, value, warning, or physical
+   action. A summary, correction, plan, or offer carries no such doubt and is
+   GREEN.
+   Final audit, in this order, on every message before it is shown: each
+   progress or commentary message as it is sent, and the final reply before
+   the proposal flush. A progress or commentary message is one ordinary
+   sentence that carries its item; never send one that only announces the
+   Skill, its reads, or the procedure, and send none rather than a bare
+   one, apart from the one short line a higher-priority host rule requires
+   before the reads. (a) Instructions and values: find every sentence that tells the
+   learner to run, check, click, type, change, or otherwise do something,
+   including one that only ends in such a clause after an explanation
+   ("..., so check those before removing it"), and every sentence that
+   states a flag, option, limit, or value that something the learner runs
+   requires ("capital -D is required because ..."). That whole sentence is
+   RED and carries no item: give the instruction or value its own sentence,
+   or take the item out. (b) Cap: count the distinct items rendered in this reply so
+   far that are generated or supplied with `isNew: true`. If the context
+   request sent both booleans false but the reply holds RED or is mostly
+   FROZEN, the cap is the returned `newIntroductionCap` halved once,
+   rounded down, and never below one. When the count is above the cap,
+   replace the surplus with repeats of an item already rendered; a cap of
+   one means one. (c) Quota: read the message one sentence at a time. At L4
+   every sentence that is not RED or FROZEN shows one item, and at another
+   level it shows that level's exact dose. A plain factual sentence, a
+   status line, a one-line verdict (the first sentence of the final reply
+   included), and the prose just before or after a table each count as
+   their own sentence: an item in the next sentence or
+   in a table cell does not cover them. Where an item is missing, take the
+   first that fits: a repeat of an item already rendered that names what
+   the sentence is about; a supplied entry that names it literally; a
+   generated item while the cap allows. A supplied entry that the sentence
+   would have to turn into a metaphor or comparison ("the box of loose
+   objects", "the card of a branch") does not fit: leave it unused, and
+   generate one fitting item and repeat it instead. Failing all three, fold
+   the sentence into its neighbor without losing what it says. A line sent before this reply's context
+   read returned carries no item. (d) Form: every item is in italics and is
+   followed by its meaning in parentheses. Compare each gloss with the
+   supplied `meaning` character for character, article included: a
+   supplied "the X" is never rendered as "X". The item stands in for the
+   whole noun phrase, its own article included, so neither a determiner nor
+   an adjective sits in front of it, and a generated noun is never left
+   bare after an instruction-language determiner ("neither X", "that X"). A target-language word used as an opener, greeting, or
+   aside is an item too: it takes italics and a gloss and counts against
+   the cap, or it is left out.
 8. Start with an empty reply-local set and add only generated items actually
    present in the final visible draft. When the fresh status grants
    `lexicon.propose`, make the bounded best-effort flush described by the

@@ -88,6 +88,16 @@ and clears pending proposals. The local connector returns no such field and
 continues to enforce its process-memory coherence guard; never add a handle to
 its closed input shapes.
 
+One host session can expose both connectors at once: the plugin's local
+connector, recognizable by `yipyapPair` in its tool set, and a hosted account
+connector with the five provider operations only. When both are present, use
+the local plugin connector for every YipYap call in that session and leave the
+hosted one unused. Never split one status → settings → context cycle, or its
+proposals, across the two: each enforces its own coherence guard and the
+hosted handle must never reach the local connector. Use the hosted connector
+only in a session that exposes no local plugin connector. A status or receipt
+report names which connector it read.
+
 Every authenticated provider request reauthenticates the credential. Do not
 treat possession, a previous
 success, or cached data as Connected. Missing local configuration is Not set
