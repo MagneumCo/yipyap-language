@@ -2,15 +2,19 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "yipyap-language",
   "displayName": "YipYap (Language)",
-  "version": "0.3.8",
-  "description": "Provider-neutral YipYap learning with supported-host session bootstrap and a bounded account connector.",
+  "version": "0.3.11",
+  "description": "When enabled on supported Claude Code hosts, YipYap loads for root tasks, checks the service before teaching-eligible final replies, mixes target-language words when Learning Mode permits, and may save up to two proposed new words per reply.",
   "author": {
-    "name": "MagneumCo",
+    "name": "Magneum Industries LLC",
+    "email": "support@magneum.co",
     "url": "https://github.com/MagneumCo"
   },
   "homepage": "https://github.com/MagneumCo/yipyap-language",
   "repository": "https://github.com/MagneumCo/yipyap-language",
-  "license": "LicenseRef-YipYap-Rights-Notice",
+  "icon": "./assets/yipyap-language-icon-512.png",
+  "supportUrl": "https://yipyap.magneum.co/support.html",
+  "privacyPolicyUrl": "https://yipyap.magneum.co/privacy.html",
+  "license": "LicenseRef-YipYap-Client-License-1.0",
   "keywords": [
     "language-learning",
     "yipyap"

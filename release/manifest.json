@@ -1,15 +1,15 @@
 {
   "schemaVersion": "yipyap.public-release.v1",
   "pluginId": "yipyap-language",
-  "version": "0.3.8",
-  "releaseTag": "v0.3.8",
+  "version": "0.3.11",
+  "releaseTag": "v0.3.11",
   "repository": "MagneumCo/yipyap-language",
   "channel": "stable",
-  "releaseSequence": 11,
+  "releaseSequence": 14,
   "activation": "restart-new-root",
   "signingKeyId": "yipyap-release-ed25519-v1",
   "minimumHosts": {
-    "claude": "2.1.214",
+    "claude": "2.1.290",
     "codex": "0.145.0"
   },
   "minimumRuntime": {
@@ -35,7 +35,7 @@
       "lexicalNormalizationVectorsSha256": "46614f8277e405aa77595dbadea61f31e77d55acbb4f17ec1ddb74d4d08a112b"
     }
   },
-  "contentRootSha256": "6bdc96b91ffb6b10009b993e4128fa12586183e4e33f4f71fc0eab72458ab2ea",
+  "contentRootSha256": "a2a49f8df7635090fc9e0505b994129df10262107255953246ee06ab43b0ef8c",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -45,15 +45,15 @@
     },
     {
       "path": ".agents/skills/yipyap-public-release/SKILL.md",
-      "bytes": 1580,
+      "bytes": 1586,
       "mode": "0644",
-      "sha256": "fb2d4751efe19032d15f31e52bce00858a2f61e103b17f456af1b91f5be7e326"
+      "sha256": "a447eda0aa5b3045dbcaa1a3611e6aa5a4caaaeeb6a6447d8040f4c40f33d365"
     },
     {
       "path": ".claude-plugin/marketplace.json",
-      "bytes": 320,
+      "bytes": 346,
       "mode": "0644",
-      "sha256": "c7bed427af040f57aeeeed957dde3ce20cbeef76d8793a34545bb34fe1664d97"
+      "sha256": "d59e380210ba234317f82e066254d30888e0662fb2b1d6d8dd6a951c2b59327a"
     },
     {
       "path": ".gitignore",
@@ -69,27 +69,33 @@
     },
     {
       "path": "LICENSE.md",
-      "bytes": 446,
+      "bytes": 10995,
       "mode": "0644",
-      "sha256": "021cfd779a1ce8a4b9306af6f37c13d402d3c5495240819ea3b4f6a18171b63b"
+      "sha256": "d74781d4f165aedb308da68d548b1b6a563f51e08bc9b4c9a4b9fe8da66883c8"
+    },
+    {
+      "path": "NOTICE.md",
+      "bytes": 2938,
+      "mode": "0644",
+      "sha256": "a852a3c30f3a3c7ba7163bc63c165e6d682f36c205ce169f751c2fd084f5d285"
     },
     {
       "path": "PRIVACY.md",
-      "bytes": 3190,
+      "bytes": 3430,
       "mode": "0644",
-      "sha256": "2458f7a2a7453c4cb31b117ae2b121a962f95d40e6dfafc35e7f5b2522471327"
+      "sha256": "dcb4e2dfd5854eb3719d834c907547b0b394651d83babac472c2a0beba5ac019"
     },
     {
       "path": "README.md",
-      "bytes": 6160,
+      "bytes": 6671,
       "mode": "0644",
-      "sha256": "2f59b988e3b9fd832e3050e8d30c36fa5d0da93af9c9ecba5bd6ffe25b338476"
+      "sha256": "3f3f779c8e9fa7d87ecf57b70de9536ff4ffa40f0374453600e96ea72da2a371"
     },
     {
       "path": "SECURITY.md",
-      "bytes": 882,
+      "bytes": 890,
       "mode": "0644",
-      "sha256": "47bcfa5c4af0081db1640deddcf02a94009669b36ea74d882aed54c77c60a727"
+      "sha256": "4351f253bfa199356a3dbb704fbe3d4f20de4a33f86ea756522482340bdaf175"
     },
     {
       "path": "UPDATE-POLICY.md",
@@ -99,21 +105,21 @@
     },
     {
       "path": "nextsession.md",
-      "bytes": 3284,
+      "bytes": 3290,
       "mode": "0644",
-      "sha256": "17f8dd23cd8e0e57d8d488dbfccb1e69ca65ce221a2363bccbc6fb86ef98e2a0"
+      "sha256": "2948a0f6ee56e65bf06e52d896a877dd577b82a1ac404dfb499fe6e9b6e10ea9"
     },
     {
       "path": "plugin/.claude-plugin/plugin.json",
-      "bytes": 694,
+      "bytes": 1059,
       "mode": "0644",
-      "sha256": "0d4d171b3de2c1ac8f3e867f942ed04f4a8b6ccda0039da8e90d65eab5171a9e"
+      "sha256": "4ad8fc7cfc9b61bc96d55953e4a5ba627e3d661a40f746161f0b01b8e82ed3d0"
     },
     {
       "path": "plugin/.codex-plugin/plugin.json",
-      "bytes": 1506,
+      "bytes": 1873,
       "mode": "0644",
-      "sha256": "775ed4c1af98337822f3e5e3139f3e90dc571444d513d40935524b2b7a0cdb78"
+      "sha256": "52894445b0fc9bd21f6a302d9dcc131831caa7cd8224dbf579eff74b02ff3e2a"
     },
     {
       "path": "plugin/.mcp.json",
@@ -123,33 +129,51 @@
     },
     {
       "path": "plugin/LICENSE.md",
-      "bytes": 446,
+      "bytes": 10995,
       "mode": "0644",
-      "sha256": "021cfd779a1ce8a4b9306af6f37c13d402d3c5495240819ea3b4f6a18171b63b"
+      "sha256": "d74781d4f165aedb308da68d548b1b6a563f51e08bc9b4c9a4b9fe8da66883c8"
+    },
+    {
+      "path": "plugin/NOTICE.md",
+      "bytes": 2938,
+      "mode": "0644",
+      "sha256": "a852a3c30f3a3c7ba7163bc63c165e6d682f36c205ce169f751c2fd084f5d285"
     },
     {
       "path": "plugin/README.md",
-      "bytes": 9844,
+      "bytes": 12446,
       "mode": "0644",
-      "sha256": "d70d6a7cd26508817108c1c6f9c0fa76faa6aa398a52a0472c40410e242cb7cc"
+      "sha256": "d1cb1ab93d552bc70b171c041789f0bcb7ff34b37bb024b908481870a3853503"
     },
     {
       "path": "plugin/SETUP.md",
-      "bytes": 11818,
+      "bytes": 12649,
       "mode": "0644",
-      "sha256": "afe9cd00c9f57a310dcd12e2730aaa5de241dedc9629501fd04236fe395f8a42"
+      "sha256": "4dc20f5ab26ef663e05e32fa117227e8cdfaa262cbddc042fb823599cd390364"
+    },
+    {
+      "path": "plugin/assets/yipyap-language-icon-512.png",
+      "bytes": 234485,
+      "mode": "0644",
+      "sha256": "40d78da4b31b56ff491ec65c082dcdc8c4d2d096ac16cdd1e9a1c3f98501cb4c"
     },
     {
       "path": "plugin/hooks/hooks.json",
-      "bytes": 1030,
+      "bytes": 1070,
       "mode": "0644",
-      "sha256": "5877d85f176ccce11e55ae07cf70a96ae78cdcae2f269630a61c6ef06f02be95"
+      "sha256": "c686d5d589ef4e0d4036ba2c406b0b70d04afba5399284ad2005975d3a50e671"
+    },
+    {
+      "path": "plugin/hooks/register.js",
+      "bytes": 2316,
+      "mode": "0644",
+      "sha256": "03598db753b905b5787a0858d78a85fd89a7d8cfac6e95d87856a7517ee36f73"
     },
     {
       "path": "plugin/mcp/connector-core.mjs",
-      "bytes": 76928,
+      "bytes": 74734,
       "mode": "0644",
-      "sha256": "2d3cde9bb33e0347ce5b10e8ee50622ecc6ab56ccd74a8903d71cc1d2cffed51"
+      "sha256": "9b33c53b358971e6f28439f4c8ee092a398e9013fc9b86a21782e98292b02c70"
     },
     {
       "path": "plugin/mcp/server.mjs",
@@ -159,9 +183,9 @@
     },
     {
       "path": "plugin/skills/yipyap-language/SKILL.md",
-      "bytes": 24664,
+      "bytes": 37262,
       "mode": "0644",
-      "sha256": "2c09dc173e0d9e7a8f2a38eaa2c24d3bf2f16c305e7a6b49bc5a9f1678110a75"
+      "sha256": "9cdfe5e26935b171639bfb20489a62ca6c5cd764944003ecf4050947ca87a995"
     },
     {
       "path": "plugin/skills/yipyap-language/agents/openai.yaml",
@@ -170,34 +194,34 @@
       "sha256": "bf2e199f66fff37a1ea813b21ae413ea364fc1526308cbbc085b64e012790ddb"
     },
     {
-      "path": "plugin/skills/yipyap-language/references/chat-help-footer-v1.json",
-      "bytes": 4906,
+      "path": "plugin/skills/yipyap-language/references/chat-help-footer-v3.json",
+      "bytes": 6476,
       "mode": "0644",
-      "sha256": "d2697e058353b8e7da9e5c95895d1038c062d4a2bdd1f8346e9e3e79240c673c"
+      "sha256": "cd15452da981cf50f90cbaccffd59c229c79304c3129b9a5f9e72ab58440b247"
     },
     {
       "path": "plugin/skills/yipyap-language/references/connection-and-authority-v1.md",
-      "bytes": 14044,
+      "bytes": 16177,
       "mode": "0644",
-      "sha256": "65961ad82a057045f4559d732cf63397d2562fd72f39051116eb76b9f2676a74"
+      "sha256": "12fa2b0657a8cf782bc32e1ccec78aec69ad0992182f09641e931a1dd18d26cf"
     },
     {
       "path": "plugin/skills/yipyap-language/references/controls-v1.md",
-      "bytes": 8054,
+      "bytes": 8918,
       "mode": "0644",
-      "sha256": "883a804addd623ce93a121fd5ac460192c833cbacc46d1482b8ca865381aa35c"
+      "sha256": "84ee4acf92d2b3644145344ab68687f67a5954f401318d2579d5ce9cf11c9212"
     },
     {
       "path": "plugin/skills/yipyap-language/references/startup-and-invocation-v1.md",
-      "bytes": 8460,
+      "bytes": 9926,
       "mode": "0644",
-      "sha256": "e5e078f1c50b2960480947d92828cd1d22b83342c8762fcdd3a4aab4489fb6b8"
+      "sha256": "4c76ec7840b043b71a24a67581243c0c2079d66d187095d95b33c88c639e7fdf"
     },
     {
       "path": "plugin/skills/yipyap-language/references/teaching-procedure-v1.md",
-      "bytes": 16071,
+      "bytes": 17440,
       "mode": "0644",
-      "sha256": "879eb8d2a2460e8feb7321884969aaf9e5dccc4c2ca289f928e9eb2180468f88"
+      "sha256": "99f5c7e8e98b83c4d13ab6903e7ba121086ed3aee78d65bdb62443577d3d84f2"
     },
     {
       "path": "plugin/skills/yipyap-language/references/update-and-activation-v1.md",
@@ -219,9 +243,9 @@
     },
     {
       "path": "plugin/update/release-profile.json",
-      "bytes": 211,
+      "bytes": 212,
       "mode": "0644",
-      "sha256": "3e42a3e351d96f9b5beb37bd1d79984cedd7687f07a110612c226f74d16dd4d2"
+      "sha256": "88aa3850ca818499f7818751aac147f3cae68c0ff3913678bdd7793581d48b12"
     },
     {
       "path": "plugin/update/update-lib.mjs",
@@ -243,21 +267,21 @@
     },
     {
       "path": "release/release-manifest-v1.schema.json",
-      "bytes": 5091,
+      "bytes": 5089,
       "mode": "0644",
-      "sha256": "43d6c9be91cd2661ff07aa54d4a25ba4e08c51271405851b9f2e5036d0aad4b4"
+      "sha256": "74e71c3ac08c084a7045beebf17209361ea4200952cc11038a495002e05e8ffc"
     },
     {
       "path": "release/update-index-v1.schema.json",
-      "bytes": 2515,
+      "bytes": 2511,
       "mode": "0644",
-      "sha256": "d7ca0d993e368b82b10bd5647a4cda204da79d1b3339eee9ac4d610b8848205e"
+      "sha256": "6bb1ecbe5a45e7ccf4627ac42ba4b92ad091e08d65d334ed3db98e0ac4bcc424"
     },
     {
       "path": "repoGoldenRules.md",
-      "bytes": 3775,
+      "bytes": 3753,
       "mode": "0644",
-      "sha256": "07d95008750a317b63e30ee54be21d3b1514015b64a1dff273ffec1968abcbc1"
+      "sha256": "f0df5ecd63cb20c097d54da9b74aa1227526ce827c7438ebb56ecc2fa1c5b9db"
     }
   ]
 }

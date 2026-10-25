@@ -1,13 +1,16 @@
 # YipYap (Language) setup
 
 This guide covers the packaged local connector used by supported Claude and
-Codex hosts. It does not claim that either public provider directory has
-published YipYap (Language).
+Codex hosts. Directory publication, local installation, account connection,
+and teaching readiness are separate steps.
 
 ## Requirements
 
 - Node.js 22.23.1 or later (`>=22.23.1`). The package is verified on the 22
   and 26 majors; hosts launch it with their own `node`.
+- Claude Code 2.1.290 or later for this release's automatic root instruction
+  delivery. The packaged mod reads only the shared Skill file; the separate
+  `SessionStart` hook still identifies fresh versus restored sessions.
 - A supported host with the YipYap (Language) plugin installed and enabled.
 - A YipYap account managed through the YipYap app.
 - Network access to the fixed production connector service at
@@ -22,8 +25,9 @@ effective L0 and introduces no account-selected YipYap items.
 The hosted YipYap connector is the primary product surface for claude.ai, the
 Claude mobile app, and ChatGPT; nothing is installed there. This plugin is the
 developer-host add-on for Claude Code and Codex. Install it from the `yipyap`
-marketplace at the official public repository, pinned to an immutable release
-tag, then fully restart the host and open a new session:
+marketplace at the official public repository, whose default branch moves only
+when a signed release is promoted, then fully restart the host and open a new
+session:
 
 ```sh
 claude plugin marketplace add MagneumCo/yipyap-language
@@ -31,7 +35,7 @@ claude plugin install yipyap-language@yipyap
 ```
 
 ```sh
-codex plugin marketplace add MagneumCo/yipyap-language --ref v0.3.6
+codex plugin marketplace add MagneumCo/yipyap-language
 codex plugin add yipyap-language@yipyap
 ```
 
@@ -96,7 +100,12 @@ Connected does not mean Learning Mode is on. Learning Mode is an account-holder
 control on a YipYap-controlled surface and is evaluated privately by the
 service.
 
-Every potentially mixed reply runs a new status → settings → context cycle.
+Every teaching-eligible potentially mixed reply runs a new status → settings →
+context cycle. After a verified stored L0 or null context, automatic reads
+stop for this root task until an explicit status request rechecks. A chat
+`pause`, `YipYap off`, or clear request to stop mixing stops all YipYap
+calls for the rest of the root task. A credential rejected by the service is
+not sent again; reconnect with a new app-issued code to use YipYap again.
 The connector keeps only a bounded process-memory guard while those calls and
 at most two following proposal attempts complete. It may contain a one-way
 credential digest, raw service binding, settings or verified track, and a
@@ -212,8 +221,9 @@ redirect, fallback, mirror, or dual write.
 
 The real OpenAI install path is a public MCP+Skill plugin submitted through the
 OpenAI plugin portal, not a copied developer-mode connection. Create the
-submission from the production MCP URL `https://api.magneum.co`, scan its five
-tools, attach the reviewed YipYap (Language) Skill bytes, complete publisher and
+submission from the production MCP URL `https://api.magneum.co`, scan its
+tools (four reads and five per-kind write tools), attach the reviewed YipYap
+(Language) Skill bytes, complete publisher and
 domain verification, and use reviewer-safe credentials plus the approved five
 positive and three negative cases. Do not derive a public `.app.json`, plugin
 identifier, or submission artifact from a `plugin_asdk_app` developer-mode id;
@@ -226,6 +236,9 @@ directory review likewise requires a working app-led pairing path and
 reviewer-safe evidence. Repository or local installation remains a separate
 distribution path.
 
-Rights notice: the installed package root carries [LICENSE.md](LICENSE.md),
-the file named by the manifests' `LicenseRef-YipYap-Rights-Notice` license
-string. Installation grants only the use described there.
+The installed package root carries the complete
+[YipYap Client License, version 1.0](LICENSE.md) and
+[rights notice](NOTICE.md). The provider manifests identify that license as
+`LicenseRef-YipYap-Client-License-1.0`. It permits ordinary installation and
+use, including paid work, and distribution of official releases through
+approved directories on its stated terms.

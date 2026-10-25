@@ -5,7 +5,8 @@ Claude Code and Codex, published from `MagneumCo/yipyap-language`. The
 hosted YipYap connector at `https://api.magneum.co` is the primary product
 surface for claude.ai, the Claude mobile app, and ChatGPT; this plugin is the
 developer-host add-on that carries the same shared Skill and a lifecycle
-hook. The Skill
+hook. On Claude Code 2.1.290 or later, its mod delivers the packaged Skill
+text to the root prompt while the hook marks a fresh or restored task. The Skill
 is the conversational teaching surface: it follows the verified active track,
 prefers supplied vocabulary, and may generate useful items within the verified
 level dose and introduction cap. The YipYap service owns durable settings,
@@ -15,9 +16,13 @@ review, and learner truth.
 ## Product boundary
 
 - A new installation starts safely at L0.
-- On supported hosts, the lifecycle hook bootstraps or restores the shared
-  Skill. It performs no network request and changes no account state.
-- Connected teaching requires an authorized YipYap account projection.
+- On supported hosts, the lifecycle hook marks a fresh or restored task. The
+  Claude Code mod reads only the packaged Skill file and adds its text to the
+  root prompt. Neither performs an account request or changes account state.
+- Connected teaching requires a fresh authorized YipYap account projection,
+  private Learning Mode on, and complete compatible settings and context. A
+  verified stored L0 or null context stops automatic calls for the root task;
+  a chat pause stops all YipYap calls for the rest of that task.
 - Target and instruction languages use the contract's bounded BCP 47 tag plus
   explicit matching script; there is no Spanish- or English-only allowlist.
   The six pinned lexical-vector tracks are conformance coverage, not the
@@ -100,4 +105,5 @@ command, or unsigned release record. See [UPDATE-POLICY.md](UPDATE-POLICY.md).
 Report vulnerabilities through [SECURITY.md](SECURITY.md). The connector's
 data boundary is summarized in [PRIVACY.md](PRIVACY.md).
 
-Copyright © 2026 BDI Labs. All rights reserved. See [LICENSE.md](LICENSE.md).
+Copyright © 2026 Magneum Industries LLC. All rights reserved. See the
+[YipYap Client License](LICENSE.md) and [rights notice](NOTICE.md).

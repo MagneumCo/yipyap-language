@@ -27,10 +27,7 @@ import { dirname, join } from "node:path";
  * installation identities never leave the connector in model-visible results.
  */
 
-export const FIREBASE_CALLABLE_BASE =
-  "https://us-central1-yipyap-language.cloudfunctions.net";
-export const SESSION_TOKEN_ENV = "YIPYAP_SESSION_TOKEN";
-export const CONNECTOR_VERSION = "0.3.8";
+export const CONNECTOR_VERSION = "0.3.11";
 
 export const API_ORIGIN_PROFILE_SCHEMA = "yipyap.api-origin-profile.v1";
 export const LOCAL_CONNECTOR_CREDENTIAL_SCHEMA =
@@ -58,27 +55,11 @@ export const CONNECTOR_LOCAL_GATEWAY_ROUTES = Object.freeze({
  * operation that stages separately bound credentials for still-authorized
  * connections and commits one exact profile; this connector never retags
  * legacy bearer bytes or supplies migration fallback. Reviewed
- * development and legacy compatibility builds may select another named row,
+ * development builds may select the isolated-development row,
  * but no URL, redirect, DNS result, response, environment value, or model
  * output can create or modify a profile.
  */
 export const CONNECTOR_API_ORIGIN_PROFILES = Object.freeze({
-  "legacy-production": Object.freeze({
-    schema: API_ORIGIN_PROFILE_SCHEMA,
-    profileId: "legacy-production",
-    environmentId: "legacy-production",
-    dataPlaneId: "production-authoritative.v1",
-    origin: "https://bdilabs.dev",
-    issuer: "https://bdilabs.dev",
-    resource: "https://bdilabs.dev/mcp",
-    audience: "https://bdilabs.dev/mcp",
-    mcpMethod: "POST",
-    mcpPath: "/mcp",
-    mcpUrl: "https://bdilabs.dev/mcp",
-    transportFamily: "local-gateway",
-    gatewayProfileId: "legacy-firebase-callables.v1",
-    gatewayOrigin: null,
-  }),
   "isolated-development": Object.freeze({
     schema: API_ORIGIN_PROFILE_SCHEMA,
     profileId: "isolated-development",
@@ -161,10 +142,7 @@ export function connectorConfigPath(
   profileId = COMPILED_API_ORIGIN_PROFILE_ID,
 ) {
   const profile = apiOriginProfile(profileId);
-  const profileSuffix = profile.profileId === "legacy-production"
-    ? ""
-    : `-${profile.profileId}`;
-  return join(homedir(), ".yipyap", `connector-${providerId}${profileSuffix}.json`);
+  return join(homedir(), ".yipyap", `connector-${providerId}-${profile.profileId}.json`);
 }
 
 export function normalizePairingCode(raw) {
@@ -280,15 +258,6 @@ const CONFIG_BINDING_MISMATCH = Symbol("yipyap-config-binding-mismatch");
 const EMPTY_INPUT_SCHEMA = Object.freeze({
   type: "object",
   properties: Object.freeze({}),
-  additionalProperties: false,
-});
-
-const CONTEXT_INPUT_SCHEMA = Object.freeze({
-  type: "object",
-  properties: Object.freeze({
-    redPresent: Object.freeze({ type: "boolean" }),
-    mostlyFrozen: Object.freeze({ type: "boolean" }),
-  }),
   additionalProperties: false,
 });
 
@@ -416,8 +385,20 @@ export const CONNECTOR_TOOLS = Object.freeze([
   Object.freeze({
     name: "providerReadTeachingContext",
     title: "Read teaching context",
-    description: "Complete the current same-credential read cycle with bounded teaching context using content-free per-reply zone signals. Status and settings must run first.",
-    inputSchema: CONTEXT_INPUT_SCHEMA,
+    description: "Complete the current same-credential read cycle with bounded teaching context. Status and settings must run first. Apply reply-specific introduction limits locally.",
+    inputSchema: EMPTY_INPUT_SCHEMA,
+    annotations: Object.freeze({
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    }),
+  }),
+  Object.freeze({
+    name: "providerReadTeachingCycle",
+    title: "Read YipYap teaching cycle",
+    description: "Run the current reply's connection status, teaching settings, and teaching context reads in one call, in that order. Apply reply-specific introduction limits locally. Returns the same model-safe status, settings, and context as the three separate reads; no binding IDs.",
+    inputSchema: EMPTY_INPUT_SCHEMA,
     annotations: Object.freeze({
       readOnlyHint: true,
       destructiveHint: false,
@@ -1327,42 +1308,6 @@ async function readResponseBody(response) {
   return text;
 }
 
-function parseFirebaseEnvelope(text) {
-  let decoded;
-  try {
-    decoded = JSON.parse(text);
-  } catch {
-    fail("invalid_response", "invalid_json");
-  }
-  const envelope = requireRecord(decoded);
-  const hasResult = Object.hasOwn(envelope, "result");
-  const hasError = Object.hasOwn(envelope, "error");
-  if (hasResult === hasError) fail("invalid_response", "schema_invalid");
-  if (hasResult) {
-    requireExactKeys(envelope, new Set(["result"]));
-    // Binding IDs are expected inside the raw status/event contracts and are
-    // validated then stripped by their parsers. Session credentials are never
-    // expected in any response and are rejected before shape-specific parsing.
-    ensureNoToken(envelope.result);
-    return Object.freeze({ result: envelope.result });
-  }
-  requireExactKeys(envelope, new Set(["error"]));
-  const error = requireRecord(envelope.error);
-  const details = typeof error.details === "object" && error.details !== null
-    ? error.details
-    : null;
-  const rawCode = details && typeof details.code === "string"
-    ? details.code
-    : typeof error.status === "string"
-      ? error.status.toLowerCase()
-      : "service_refused";
-  const code = ERROR_CODES.has(rawCode) ? rawCode : "service_refused";
-  if (code === "unauthenticated" || code === "installation_unknown") {
-    fail("needs_reconnect", code);
-  }
-  fail("refused", code);
-}
-
 function parseLocalGatewayEnvelope(text, { allowToken = false } = {}) {
   let decoded;
   try {
@@ -1413,28 +1358,28 @@ function tokenFrom(getToken) {
 }
 
 function createTransport({ profile, getToken, fetchImpl, timeoutMs }) {
+  // Refuse to re-send a credential after the service has rejected it.
+  // A newly paired credential has a different digest and may proceed.
+  let rejectedTokenDigest = null;
   return async function callCallable(name, input, capturedToken) {
     if (!CALLABLE_NAME_SET.has(name)) fail("invalid_request", "unknown_tool");
     const sessionToken = capturedToken ?? tokenFrom(getToken);
     if (typeof sessionToken !== "string" || !SESSION_TOKEN.test(sessionToken)) {
       fail("not_configured", "connector_not_configured");
     }
-    const legacy = profile.profileId === "legacy-production";
-    const body = JSON.stringify(legacy
-      ? { data: { sessionToken, ...input } }
-      : { schema: LOCAL_GATEWAY_REQUEST_SCHEMA, payload: input });
+    const tokenDigest = sessionTokenDigest(sessionToken);
+    if (tokenDigest === rejectedTokenDigest) {
+      fail("needs_reconnect", "unauthenticated");
+    }
+    const body = JSON.stringify({ schema: LOCAL_GATEWAY_REQUEST_SCHEMA, payload: input });
     if (Buffer.byteLength(body, "utf8") > MAX_REQUEST_BYTES) {
       fail("invalid_request", "request_too_large");
     }
-    const url = legacy
-      ? `${FIREBASE_CALLABLE_BASE}/${name}`
-      : `${profile.gatewayOrigin}${CONNECTOR_LOCAL_GATEWAY_ROUTES[name]}`;
-    const headers = legacy
-      ? Object.freeze({ "content-type": "application/json" })
-      : Object.freeze({
-        Authorization: `Bearer ${sessionToken}`,
-        "content-type": "application/json",
-      });
+    const url = `${profile.gatewayOrigin}${CONNECTOR_LOCAL_GATEWAY_ROUTES[name]}`;
+    const headers = Object.freeze({
+      Authorization: `Bearer ${sessionToken}`,
+      "content-type": "application/json",
+    });
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -1453,8 +1398,7 @@ function createTransport({ profile, getToken, fetchImpl, timeoutMs }) {
         const responseText = await readResponseBody(response);
         if (!response.ok) {
           try {
-            if (legacy) parseFirebaseEnvelope(responseText);
-            else parseLocalGatewayEnvelope(responseText);
+            parseLocalGatewayEnvelope(responseText);
           } catch (error) {
             if (error instanceof ConnectorFailure && error.state !== "invalid_response") throw error;
           }
@@ -1462,11 +1406,15 @@ function createTransport({ profile, getToken, fetchImpl, timeoutMs }) {
           if (response.status === 401) fail("needs_reconnect", "unauthenticated");
           fail("unavailable", "service_unavailable");
         }
-        return legacy
-          ? parseFirebaseEnvelope(responseText).result
-          : parseLocalGatewayEnvelope(responseText);
+        return parseLocalGatewayEnvelope(responseText);
       } catch (error) {
-        if (error instanceof ConnectorFailure) throw error;
+        if (error instanceof ConnectorFailure) {
+          if (error.state === "needs_reconnect"
+            && ["unauthenticated", "installation_unknown"].includes(error.code)) {
+            rejectedTokenDigest = tokenDigest;
+          }
+          throw error;
+        }
         if (attempt === 0) continue;
         fail("unavailable", "network_unavailable");
       } finally {
@@ -1516,32 +1464,6 @@ function parsePairArguments(value) {
  * returned structure — the generic parsers' no-token law stays intact for
  * every other response.
  */
-function parseRedeemEnvelope(text) {
-  let decoded;
-  try {
-    decoded = JSON.parse(text);
-  } catch {
-    fail("invalid_response", "invalid_json");
-  }
-  const envelope = requireRecord(decoded);
-  const hasResult = Object.hasOwn(envelope, "result");
-  const hasError = Object.hasOwn(envelope, "error");
-  if (hasResult === hasError) fail("invalid_response", "schema_invalid");
-  if (hasResult) {
-    requireExactKeys(envelope, new Set(["result"]));
-    return parseRedeemResult(envelope.result);
-  }
-  requireExactKeys(envelope, new Set(["error"]));
-  const error = requireRecord(envelope.error);
-  const details = typeof error.details === "object" && error.details !== null
-    ? error.details
-    : null;
-  const rawCode = details && typeof details.code === "string"
-    ? details.code
-    : "service_refused";
-  fail("refused", ERROR_CODES.has(rawCode) ? rawCode : "service_refused");
-}
-
 function parseRedeemResult(raw) {
   const result = requireRecord(raw);
   requireExactKeys(result, new Set(["sessionToken"]));
@@ -1658,16 +1580,7 @@ function readConnectorConfigToken(configPath, providerId, profile) {
     }
     const keys = Object.keys(parsed).sort();
     if (JSON.stringify(keys) === JSON.stringify(["sessionToken"])) {
-      if (
-        profile.profileId !== "legacy-production"
-        || typeof parsed.sessionToken !== "string"
-        || !SESSION_TOKEN.test(parsed.sessionToken)
-      ) {
-        return profile.profileId === "legacy-production"
-          ? CONFIG_INVALID
-          : CONFIG_BINDING_MISMATCH;
-      }
-      return parsed.sessionToken;
+      return CONFIG_BINDING_MISMATCH;
     }
     if (JSON.stringify(keys) !== JSON.stringify(["binding", "schema", "sessionToken"])) {
       return CONFIG_INVALID;
@@ -1716,16 +1629,11 @@ function readConnectorConfigToken(configPath, providerId, profile) {
 
 function createRedeemTransport({ profile, fetchImpl, timeoutMs }) {
   return async function redeem(normalizedCode) {
-    const legacy = profile.profileId === "legacy-production";
-    const body = JSON.stringify(legacy
-      ? { data: { pairingCode: normalizedCode } }
-      : {
-        schema: LOCAL_GATEWAY_REQUEST_SCHEMA,
-        payload: { pairingCode: normalizedCode },
-      });
-    const url = legacy
-      ? `${FIREBASE_CALLABLE_BASE}/${REDEEM_CALLABLE}`
-      : `${profile.gatewayOrigin}${CONNECTOR_LOCAL_GATEWAY_ROUTES.yipyapPair}`;
+    const body = JSON.stringify({
+      schema: LOCAL_GATEWAY_REQUEST_SCHEMA,
+      payload: { pairingCode: normalizedCode },
+    });
+    const url = `${profile.gatewayOrigin}${CONNECTOR_LOCAL_GATEWAY_ROUTES.yipyapPair}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     timer.unref?.();
@@ -1746,16 +1654,13 @@ function createRedeemTransport({ profile, fetchImpl, timeoutMs }) {
         // fixed contract code. Redemption is never retried: a lost response
         // after server-side consumption is ambiguous and requires a new code.
         try {
-          if (legacy) parseRedeemEnvelope(responseText);
-          else parseLocalGatewayEnvelope(responseText, { allowToken: true });
+          parseLocalGatewayEnvelope(responseText, { allowToken: true });
         } catch (error) {
           if (error instanceof ConnectorFailure && error.state !== "invalid_response") throw error;
         }
         fail("unavailable", "service_unavailable");
       }
-      return legacy
-        ? parseRedeemEnvelope(responseText)
-        : parseRedeemResult(parseLocalGatewayEnvelope(responseText, { allowToken: true }));
+      return parseRedeemResult(parseLocalGatewayEnvelope(responseText, { allowToken: true }));
     } catch (error) {
       if (error instanceof ConnectorFailure) throw error;
       fail("unavailable", "network_unavailable");
@@ -1769,20 +1674,6 @@ function parseEmptyArguments(value) {
   const args = requireRecord(value ?? {});
   requireExactKeys(args, new Set());
   return Object.freeze({});
-}
-
-function parseContextArguments(value) {
-  const args = requireRecord(value ?? {});
-  requireKeys(args, new Set(["redPresent", "mostlyFrozen"]), new Set());
-  for (const key of ["redPresent", "mostlyFrozen"]) {
-    if (Object.hasOwn(args, key) && typeof args[key] !== "boolean") {
-      fail("invalid_request", "schema_invalid");
-    }
-  }
-  return Object.freeze({
-    redPresent: args.redPresent === true,
-    mostlyFrozen: args.mostlyFrozen === true,
-  });
 }
 
 function parseProjectionArguments(value) {
@@ -1907,11 +1798,8 @@ function proposalSyncFailure(error) {
 /**
  * Create a lazy connector. Construction performs no credential read, no
  * filesystem read, and no network I/O. The default token source is the
- * connector's own 0600 config file first, then the legacy environment source
- * only when the config is genuinely absent. The config is read per invocation,
- * so a pairing performed mid-session supersedes stale environment state and
- * works without a restart. Unsafe or malformed config fails closed instead of
- * falling back to an older credential.
+ * connector's own 0600 config file on every invocation, so pairing works
+ * without a restart. Unsafe or malformed config fails closed.
  */
 export function createYipYapConnector({
   providerId,
@@ -1935,10 +1823,7 @@ export function createYipYapConnector({
       fail("needs_reconnect", "transport_binding_mismatch");
     }
     if (configured === CONFIG_INVALID) return undefined;
-    if (configured !== CONFIG_ABSENT) return configured;
-    if (profile.profileId !== "legacy-production") return undefined;
-    const legacyEnvironmentToken = process.env[SESSION_TOKEN_ENV];
-    return legacyEnvironmentToken === "" ? undefined : legacyEnvironmentToken;
+    return configured === CONFIG_ABSENT ? undefined : configured;
   });
   if (typeof resolvedGetToken !== "function" || typeof fetchImpl !== "function") {
     throw new TypeError("YipYap connector dependencies are invalid.");
@@ -2020,7 +1905,7 @@ export function createYipYapConnector({
             return toolSuccess({ settings });
           }
           case "providerReadTeachingContext": {
-            const signals = parseToolArguments(parseContextArguments, args);
+            parseToolArguments(parseEmptyArguments, args);
             const sessionToken = tokenFrom(resolvedGetToken);
             const tokenDigest = sessionTokenDigest(sessionToken);
             if (
@@ -2033,7 +1918,7 @@ export function createYipYapConnector({
               fail("needs_reconnect", "read_cycle_invalid");
             }
             const context = parseContext(
-              await callCallable("providerReadTeachingContext", signals, sessionToken),
+              await callCallable("providerReadTeachingContext", {}, sessionToken),
             );
             if (context !== null && !settingsMatchContext(readCycle.settings, context)) {
               clearTeachingCycle();
@@ -2053,6 +1938,49 @@ export function createYipYapConnector({
             return toolSuccess(context === null
               ? { context: null, effectiveLevel: 0 }
               : { context });
+          }
+          case "providerReadTeachingCycle": {
+            // The same three provider operations as the separate reads, run in
+            // order inside one call; no new service operation or field.
+            clearTeachingCycle();
+            parseToolArguments(parseEmptyArguments, args);
+            const sessionToken = tokenFrom(resolvedGetToken);
+            const tokenDigest = sessionTokenDigest(sessionToken);
+            const status = await readBinding(sessionToken);
+            if (
+              status.visible.converged !== true
+              || !["connection.status", "teaching.read", "lexicon.read"]
+                .every((scope) => status.visible.grantedScopes.includes(scope))
+            ) {
+              return toolSuccess({
+                status: status.visible,
+                settings: null,
+                context: null,
+                effectiveLevel: 0,
+              });
+            }
+            const settings = parseSettings(
+              await callCallable("providerReadTeachingSettings", {}, sessionToken),
+            );
+            const context = parseContext(
+              await callCallable("providerReadTeachingContext", {}, sessionToken),
+            );
+            if (context !== null && !settingsMatchContext(settings, context)) {
+              fail("invalid_response", "settings_context_mismatch");
+            }
+            proposalWindow = context === null
+              ? null
+              : Object.freeze({
+                tokenDigest,
+                transportBindingKey: selectedTransportBindingKey,
+                binding: status.binding,
+                languageTag: context.languageTag,
+                script: context.script,
+                remaining: 2,
+              });
+            return toolSuccess(context === null
+              ? { status: status.visible, settings, context: null, effectiveLevel: 0 }
+              : { status: status.visible, settings, context });
           }
           case "providerReadLexiconProjection": {
             const request = parseToolArguments(parseProjectionArguments, args);

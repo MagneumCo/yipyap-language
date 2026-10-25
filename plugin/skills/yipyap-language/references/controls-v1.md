@@ -7,7 +7,7 @@ session-only controls. Do not merge those categories.
 
 Recognize only exact whole-message `YipYap help`: the shown casing, one ASCII
 space, no leading or trailing whitespace, extra text, normalization or aliases.
-The versioned `chat-help-footer-v1.json` reference owns this additive command
+The versioned `chat-help-footer-v3.json` reference owns this additive command
 and its static menu. Return only its literal `help.menu` text. It describes
 available commands, app-only controls and unavailable features without claiming
 current connection, Learning Mode, level, vocabulary or update state.
@@ -34,12 +34,21 @@ Recognize these exact public forms:
 
 The stable internal product token is `yipyap`.
 
+After a prior verified L0 or null context in this root task, a recognized
+status control may run one fresh ordered read cycle. It re-enables automatic
+reads on later ordinary turns only if it verifies a complete, non-null
+teaching-ready context; another L0 or null result keeps them suppressed.
+
 Learning Mode belongs to the YipYap account. A provider host must not turn it
 on or off, and installing a Skill or authorizing a connector does not change it.
 Automatic provider-session bootstrap is not `LL on` and never changes Learning
 Mode. The fixed connector exposes no Learning Mode read or write; the service
 evaluates it privately when returning teaching context. Direct the learner to
-the YipYap-controlled surface instead of simulating a result.
+the YipYap-controlled surface instead of simulating a result. On a chat
+`YipYap off` request, also honor the learner's immediate preference: pause
+mixing and all YipYap calls for the rest of this root task without
+claiming to change account-held Learning Mode. `YipYap on` cannot undo that
+task-local pause; the next root task may check account state again.
 
 ## Stored teaching controls
 
@@ -68,12 +77,16 @@ These exact tokens never persist:
 
 - `more` adds one level to the current session dose.
 - `less` subtracts one level from the current session dose.
-- `pause` suspends mixing while preserving the stored and effective level.
+- `pause` stops mixing and all YipYap calls for the rest of this root
+  task while preserving account settings.
 
-`more` and `less` need a verified stored level, and all three controls need a
-published account learning-session and paused-state contract. Those contracts
-remain undefined in v1, so recognize but do not apply these controls. There is
-no declared `resume` command; do not invent one.
+`more` and `less` need a verified stored level and a published account
+learning-session contract; they remain unavailable. `pause` is a provider-native
+stop-for-this-task preference, not an account learning-session transition or
+a stored level change. Do not call the connector for the pause request or
+any later request during this root task. A clear natural-language request
+to stop mixing has the same effect. There is no declared `resume` command.
+Do not assume a task boundary defines an account learning session.
 
 The account learning-session lifecycle is not published in v1. Do not assume a
 Claude or ChatGPT/Codex task boundary creates, resumes, or resets that session;

@@ -27,8 +27,11 @@ binding, and verified settings. After context, the guard may contain that
 digest and binding, the verified target track, and a remaining proposal count
 of at most two. These values never enter model-visible output, contain no
 conversation or vocabulary text, are never written to disk, and clear on a new
-status cycle, pairing, completion, or failure. A fresh three-read cycle is
-required for every potentially mixed reply.
+status cycle, pairing, completion, or failure. It separately keeps only the
+digest of a credential the service rejected, to prevent resending that same
+credential. A fresh three-read cycle is required for each teaching-eligible
+potentially mixed reply; a verified level 0, null teaching context, or chat
+pause stops automatic reads for the current root task.
 
 The Skill must not transmit conversation text, prompts, transcripts, hidden
 instructions, files, repository context, embeddings, provider-task or

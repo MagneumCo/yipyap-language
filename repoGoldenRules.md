@@ -1,7 +1,6 @@
 # Golden rules — YipYap (Language) public distribution
 
-This repository inherits BDI Labs' repository standard. Its public-specific
-rules are:
+This generated repository follows YipYap's public release rules:
 
 14. **Generated means generated.** Release payloads come only from the reviewed
     exporter and exact allowlist; never patch public output by hand.
