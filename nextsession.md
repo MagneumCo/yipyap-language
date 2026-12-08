@@ -25,7 +25,7 @@
 ## Release law
 
 - Trust only an immutable release whose detached Ed25519 signature and exact
-  inventory verify against the independently pinned BDI Labs public key.
+  inventory verify against the independently pinned YipYap release public key.
 - A signed channel notification is not a promotion authorization. One explicit,
   consequence-aware promotion authorization may cover both the
   `future-production` default and every non-deleted production installation;

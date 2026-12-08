@@ -13,5 +13,5 @@ public issue; use the private security contact shown in the official YipYap
 product surface.
 
 Official releases are versioned, signed, and intended to be installed from the
-BDI Labs release channel. A signature proves release origin and integrity; it
+MagneumCo YipYap release channel. A signature proves release origin and integrity; it
 does not by itself prove that software is free of vulnerabilities.

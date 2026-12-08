@@ -1,14 +1,14 @@
 {
   "name": "yipyap-language",
-  "version": "0.3.8",
-  "description": "Provider-neutral YipYap learning with supported-host session bootstrap and a bounded account connector.",
+  "version": "0.3.12",
+  "description": "When enabled on supported Codex hosts, YipYap loads for root tasks, mixes target-language words into replies when Learning Mode permits, checks the service before teaching-eligible final replies, and may save one proposed new word per reply.",
   "author": {
-    "name": "MagneumCo",
+    "name": "Magneum Industries LLC",
     "url": "https://github.com/MagneumCo"
   },
   "homepage": "https://github.com/MagneumCo/yipyap-language",
   "repository": "https://github.com/MagneumCo/yipyap-language",
-  "license": "LicenseRef-YipYap-Rights-Notice",
+  "license": "LicenseRef-YipYap-Client-License-1.0",
   "keywords": [
     "language-learning",
     "immersion",
@@ -29,8 +29,8 @@
   "interface": {
     "displayName": "YipYap (Language)",
     "shortDescription": "Language learning with YipYap",
-    "longDescription": "Public YipYap (Language) read-first release with supported-host fresh-session bootstrap and one shared language Skill. Its bounded connector reads verified account settings and teaching context; missing or unverified state fails closed to L0.",
-    "developerName": "MagneumCo",
+    "longDescription": "YipYap (Language) uses one shared Skill in Claude Code and Codex. On supported Codex hosts it starts or restores in root tasks, reads fresh connection, settings, and limited teaching context before eligible final replies, and mixes only while Learning Mode and context permit. It may save one proposed new word per reply to My Lexicon. Missing or unverified state uses effective L0; chat pause ends YipYap calls for the task.",
+    "developerName": "Magneum Industries LLC",
     "category": "Education & Research",
     "capabilities": [
       "Read",

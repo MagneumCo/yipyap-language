@@ -74,8 +74,9 @@ account reads. Follow the Skill's static-help route, read only packaged static
 instructions, and return the menu without any Connector call, pairing,
 authorization, settings write, update action or teaching footer. This exception
 does not create a second bootstrap or reset a local override, pause or account
-session. A later potentially mixed reply still begins its own fresh ordered
-reads. Help does not establish any connection or teaching state.
+session. A later reply checks task-local suppression first and, if still
+teaching-eligible, begins fresh ordered reads. Help does not establish any
+connection or teaching state.
 
 The carrier itself emits only the fixed lifecycle markers. It ignores hook
 input, reads no files or environment state, performs no network request, and
@@ -83,17 +84,36 @@ writes nothing.
 
 Outside that static-help exception, the connected profile uses its
 already-authorized fixed connector before the
-first visible root reply and repeats the cycle before every later root reply
-that might contain YipYap teaching. It calls connection status, teaching
-settings, and teaching context in that order. It calls status exactly once per reply,
-never re-issues it inside the same reply, and never issues the three reads in
-parallel or as a batch; each call waits for the previous result. The context request carries only
-`redPresent` and `mostlyFrozen`, the two content-free booleans derived after
-the correct answer has been drafted and zoned. It never sends the draft,
-prompt, or conversation.
+first visible root reply and repeats the cycle before later root replies
+that might contain YipYap teaching while this root task remains eligible.
+Before every later automatic read, check the task-local suppression state
+first. A new user turn or per-turn host initialization does not clear it.
+After verified L0 or null context, ordinary follow-ups make zero account
+calls; only an explicit recognized status control can run one fresh cycle.
+If that status again returns L0 or null, ordinary automatic reads stay
+suppressed. Only a complete, non-null teaching-ready status cycle permits
+ordinary cycles to resume.
+After stored L0, null teaching context, or a rejected credential, do not make
+automatic account calls for the rest of the task. After a chat pause, make no
+YipYap Connector calls at all until a new root task. A root reply is
+the final response that ends a turn; progress and commentary messages carry no
+teaching and trigger no reads, so the cycle runs once per turn, just before
+the final response. A thin final response (fewer than three GREEN sentences,
+or mostly code, tables, logs, or other FROZEN content) skips the cycle and is
+sent at effective L0 with no reads. It calls connection status, teaching
+settings, and teaching context in that order; on the local connector one
+`providerReadTeachingCycle` call makes the three reads in that order inside
+the connector. It calls status exactly once per reply (the combined call
+counts as it), never re-issues it inside the same reply, and never issues the
+three separate reads in parallel or as a batch; each call waits for the
+previous result. The local context request carries no reply fields. The
+hosted request carries only the current workflow handle. The reply's zone
+classification and cap reduction stay local; no draft, prompt, conversation,
+or zone flag crosses the connector.
 
-The three fresh reads are required for every potentially mixed root reply,
-including the first reply in a new scope and the first reply after a restore.
+The three fresh reads are required for every potentially mixed root reply
+while teaching is eligible, including the first reply in a new scope. A
+restore preserves task-local suppression or pause and does not force a read.
 Do not substitute a prior response or locally cached vocabulary. A verified
 stored level is reportable but insufficient for teaching: only a complete,
 compatible, non-null teaching context authorizes mixing. Any missing,
@@ -133,8 +153,9 @@ teaching-ready =
 
 When every gate passes, ordinary work may be shaped without the learner
 re-invoking the Skill or remembering a command in each task. Stored L0 still
-intentionally produces no mixed prose; pause remains unavailable until its
-owner contract is published.
+intentionally produces no mixed prose. A task-local request to stop mixing
+suppresses further automatic calls without changing account Learning Mode or
+claiming an account learning-session pause.
 
 When any required input is absent, malformed, stale, expired, unauthorized,
 mismatched, or incompatible, use effective L0 immediately. Do not use cached

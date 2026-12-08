@@ -36,7 +36,7 @@ Match only the entire message `YipYap help`, with exactly one ASCII space and
 the shown casing. Do not trim, case-fold, collapse whitespace, normalize
 Unicode, extract it from surrounding prose, or accept an extra argument or
 alias. Read only
-`references/chat-help-footer-v1.json` and return its literal `help.menu` text
+`references/chat-help-footer-v3.json` and return its literal `help.menu` text
 in plain text, without a code fence, extra teaching, or account state.
 Help works before setup, while disconnected, and during startup or restore.
 
@@ -47,8 +47,41 @@ start authorization; or add a teaching footer or help-hint banner. Reading
 packaged static instructions is sufficient. Do not infer connection, mode,
 level, vocabulary, installed-version verification or account learning state
 from showing the menu. Help neither starts a second bootstrap nor clears a
-local override or pause. A later teaching reply still requires its own fresh
-ordered reads.
+local override or pause. A later reply checks task-local suppression first;
+only a still-eligible teaching reply requires fresh ordered reads.
+
+## Decide later turns before automatic reads
+
+At the start of every later user turn in the same root provider scope, check
+the provider-native task-local suppression state before deciding whether to
+call the Connector. A new user message or per-turn host initialization does
+not clear that state or create a new bootstrap scope. Apply these gates in
+order:
+
+1. A chat pause or stop blocks every YipYap Connector call for this root task.
+   A rejected credential blocks automatic reads and must not be resent, even
+   for status, until an explicit successful reconnect or new credential.
+2. After a verified stored L0 or null teaching context, an ordinary follow-up
+   uses effective L0 and makes **zero** automatic account calls. Do not call
+   status to check whether this suppression still applies. Only an explicit
+   recognized status control may run one fresh ordered read cycle. That
+   control clears suppression for later ordinary turns only if it verifies a
+   complete, non-null teaching-ready context; another L0 or null result keeps
+   ordinary turns suppressed.
+3. Only when neither gate applies may a teaching-eligible ordinary reply run
+   the fresh status → settings → context cycle below.
+
+Keep this decision in provider-native task context only; never write a marker,
+file, account record, or retry queue for it. If that task context is lost,
+fail closed without a speculative account call.
+
+## Check proposal scope before any write
+
+A teaching-ready context and a newly rendered word do not grant write scope.
+Before discovering or calling a proposal tool, inspect the fresh connection
+status from this same reply. If `lexicon.propose` is absent, make **zero**
+proposal-tool calls, discard the reply-local generated tuples, and keep the
+teaching reply. Never use a write call to probe for missing scope.
 
 ## Fresh-session bootstrap
 
@@ -74,54 +107,104 @@ exception first. For other requests:
    the existing empty argument shape.
    A verified stored level may be reported, but does not by itself authorize
    mixed prose.
-5. Draft the correct answer in the verified instruction language, classify its
-   zones, then call `providerReadTeachingContext` with only the booleans
-   `redPresent` and `mostlyFrozen`, plus the exact echoed handle only on the
-   remote MCP profile. Require a non-null remote context to echo the same
-   handle. Send no reply text or other context.
+5. Call `providerReadTeachingContext` with empty arguments on the local
+   connector, or only the exact echoed handle on the remote MCP profile.
+   Require a non-null remote context to echo the same handle. Send no reply
+   text, zone flags, or other context.
 6. Mix only when the fresh context is non-null, complete, compatible, matches
    the verified settings, and contains only supported values. Prefer its
    supplied due, familiar, or reusable entries, then generate useful
    context-relevant target-language items when needed to fill the verified
-   dose without exceeding the returned introduction cap.
-7. Queue only generated items that survived into the visible draft for the
-   bounded best-effort proposal sync below and attempt it first; then append
-   the compact per-reply footer defined by the teaching procedure as the
-   final line, using only the verified language tag, stored level, and items
-   actually rendered.
+   dose. Use the teaching owner's published cumulative content progression:
+   L1 cognates and concrete nouns with article; L2 acknowledgments and
+   closers; L3 noun phrases and status words; L4 short present-tense clauses
+   and connectors. At L4 and above, a generated item is by default a
+   chunk that the sentence already needs: a short present-tense clause of
+   two to four words (a verb with its subject, object or complement) or a
+   connector, which may be a single word. Choose a lone noun with its
+   article only for a sentence where no such chunk fits without changing
+   what the sentence says; when a reply generates two or more items, at least one is a chunk
+   unless none fits anywhere. One chunk counts as one item;
+   never force it, displace a fitting supplied due item, change a supplied
+   target or gloss, or exceed the verified dose and cap. Draft and classify
+   the entire reply through its last line (an
+   instruction to the learner is RED wherever it sits). Apply the RED or
+   mostly-FROZEN introduction-cap reduction locally, once if either condition
+   holds, with a floor of one at active levels. Never exceed the returned cap.
+7. Queue only generated items that survived into the visible draft. Attempt
+   the bounded best-effort proposal sync only if this reply's fresh status
+   grants `lexicon.propose`; otherwise discard the queue with no write call.
+   Then append the compact per-reply footer defined by the teaching procedure
+   as the final line, using only the verified language tag, stored level, and
+   items actually rendered.
 8. If step 6 cannot pass, settle the whole reply at effective L0. Continue the
    learner's real task without a setup banner, cached vocabulary, or account
    write.
 
-The lifecycle bootstrap starts the first cycle, and every later root reply that
-might contain YipYap teaching repeats the same ordered status → settings →
-context cycle before mixing. Call status exactly once per
-reply; never re-issue it inside the same reply, and never issue the three reads
+The lifecycle bootstrap starts the first cycle. Only after the later-turn gate
+above permits it does a later root reply that might contain YipYap teaching
+repeat the ordered status → settings → context cycle. A root reply is the final
+response that ends a turn. Progress and commentary messages sent while work runs are not
+teaching surfaces: write them in the instruction language with no item and no
+footer, never announce the Skill or its reads in them, and run no reads for
+them. Run the cycle once per turn, after the work is done and the final answer
+is drafted, immediately before that final response is shown. A thin final
+response is not a teaching surface either: when the drafted final response has
+fewer than three GREEN sentences, or is mostly code, tables, logs, or other
+FROZEN content, skip the cycle entirely, make no reads, and send it at
+effective L0 with no item and no footer. On the local connector, run the cycle
+as one `providerReadTeachingCycle` call with empty arguments: the
+connector makes the status, settings, and context reads in that order and
+returns all three results, so the reply shows one step instead of three. On
+the hosted connector, which has no such tool, make the three reads yourself. Call status exactly
+once per reply (the combined call counts as it); never re-issue it inside the same reply, and never issue the three separate reads
 in parallel or as a batch: each call waits for the previous result. They never launch authorization, turn Learning
 Mode on or off, update the plugin, create an account learning session, or
-persist account state in the provider. The Skill's only extra provider-native
-working state is the bounded reply-local vocabulary set defined below. The
-local connector separately holds only two process-memory coherence guards: an
+persist account state in the provider. The Skill holds only the task-local
+suppression described below and the bounded reply-local vocabulary set. The
+local connector separately holds two process-memory coherence guards: an
 unfinished three-read cycle and, after valid context, a two-attempt proposal
 window. They are never model-visible or durable, carry no conversation or
 vocabulary text, grant no teaching authority by themselves, and clear on a new
-status cycle, pairing, completion, or failure. The reply-local tuple set is
+status cycle, pairing, completion, or failure. It also holds one rejected-token
+digest only to avoid resending the same credential; a new credential can
+proceed. The reply-local tuple set is
 discarded after that reply's proposal attempt and is not teaching eligibility,
 learner truth, or a durable queue. A new installation and every new account
 begin at L0; an authorized account may separately return another stored level
 through the service.
 
+Keep one provider-native, task-local suppression state with no credential,
+learner data, or reply text. After a verified stored L0, a null teaching
+context, or a rejected credential, settle at effective L0 and make no more
+automatic account calls in this root task. An explicit `YipYap status` runs
+one fresh ordered cycle after L0 or null context; if it verifies teaching readiness, ordinary
+reply cycles may resume. An L0 or null status result leaves ordinary automatic
+reads suppressed. A rejected credential is different: do not send it
+again, even for status. Resume only after an explicit successful reconnect
+or a new credential is established. Do not infer that a null context proves
+Learning Mode off; it also covers incomplete settings and other private gates.
+The suppression state never grants teaching authority, survives restore or
+compaction only when provider-native context retains it, and is cleared on a
+new root task. If that context is lost, fail closed without a speculative
+service call.
+After a chat pause or stop request, make no YipYap Connector call of any
+kind for the rest of this root task, even for status or My Lexicon. Static
+`YipYap help` remains available. A later status request may report only the
+task-local pause; it cannot claim fresh account state without a read.
+
 The remote MCP profile uses one different carrier because ChatGPT does not
 reliably return `Mcp-Session-Id` on actual tool execution. Its short-lived
 `workflowHandle` is an identity-free, current-reply capability, not an OAuth
 credential or customer identifier. Pass it byte-for-byte through status →
-settings → context and, after non-null context, into each of at most two
-`item_proposed` calls. Never display, quote, summarize, log, persist, transform,
+settings → context and, after non-null context, into at most one
+`item_proposed` call (`providerProposeLexiconItem`). Never display, quote, summarize, log, persist, transform,
 or expose it to the learner; never carry it across replies, compaction,
 restoration, reconnect, or another provider call. A null, absent, malformed,
 changed, stale, or unexpectedly echoed handle forces effective L0 and discards
 pending proposals. The local connector does not advertise this field and keeps
 its existing process-memory guard and closed argument schemas unchanged.
+A provider task boundary is not permission to invent an account-session lifecycle.
 
 On a supported host whose packaged lifecycle hook is enabled and trusted, the
 learner does not need to remember a magic phrase in each fresh task: the carrier
@@ -132,8 +215,8 @@ surfaces require explicit invocation. Neither path enables Learning Mode.
 
 For exact `YipYap help`, the static-help exception above wins even on restore
 and makes no account calls. Otherwise, on `YIPYAP_SESSION_RESTORE_V1`, reload
-the startup and connection references
-before the next reply, then repeat the three read-only bootstrap calls. Treat
+the startup and connection references before the next reply. Repeat the
+read-only cycle only if teaching is still eligible in this root task. Treat
 the marker as continuation of the existing provider scope: do not create a
 second bootstrap or mixer, reset a local override or pause, repeat an
 activation banner, infer an account learning-session transition, or
@@ -150,8 +233,7 @@ state, Learning Mode, settings availability, and teaching readiness as
 separate facts. Never infer one from another.
 
 The local connector exposes exactly one pairing bootstrap and five fixed
-authenticated provider operations. Hosted ChatGPT uses OAuth for setup and
-exposes only the five authenticated operations:
+authenticated provider operations:
 
 - `yipyapPair` for an explicit app-led setup request;
 - `providerReadConnectionStatus`;
@@ -160,13 +242,24 @@ exposes only the five authenticated operations:
 - `providerReadLexiconProjection`; and
 - `providerSubmitLearnerEvent`.
 
-Every potentially mixed root reply begins with the three authenticated reads
-status → settings → context, in that order. It never reads the full lexicon
+The hosted account connector uses the provider's OAuth for setup and has no
+pairing tool. It exposes the same four reads and, in place of
+`providerSubmitLearnerEvent`, one write tool per admitted event kind:
+`providerProposeLexiconItem` (`item_proposed`), `providerEditLexiconItem`
+(`item_edited`), `providerArchiveLexiconItem` (`item_archived`),
+`providerReportItemRendered` (`item_rendered`), and
+`providerReportPlaybackCompleted` (`playback_completed`). Use only tools the
+connector lists; a hosted connector that still lists only
+`providerSubmitLearnerEvent` takes that tool's shape.
+
+Every teaching-eligible potentially mixed root reply begins with the three
+authenticated reads status → settings → context, in that order. It never reads the full lexicon
 projection.
-After a teaching-ready draft is settled, it may use the existing event
-operation only for a bounded, non-gating `item_proposed` vocabulary-membership
-flush. Do not invent a seventh tool, a sixth authenticated provider operation,
-another endpoint, field, scope, or provider-specific teaching path.
+After a teaching-ready draft is settled, it may make only a bounded, non-gating
+`item_proposed` vocabulary-membership flush: `providerSubmitLearnerEvent` on the
+local connector, `providerProposeLexiconItem` on the hosted connector. Do not
+invent another tool, operation, endpoint, field, scope, or provider-specific
+teaching path.
 
 For an explicit setup or status request, report only verified facts:
 
@@ -175,7 +268,7 @@ YipYap (Language)
 State: <Not set up | Authorizing | Authorized but unverified | Connected | Needs reconnect | Unavailable>
 Skill: installed
 Startup: <completed for this task | restored for this task | not observed; explicit invocation only>
-Connector: <truthful fixed-v1 result>
+Connector: <local plugin connector | hosted account connector>: <truthful result>
 Learning Mode: private service gate (not exposed to this host)
 Teaching level: <verified stored level; effective level, or unavailable (effective L0)>
 Vocabulary source: <verified bounded teaching context, or unavailable>
@@ -212,6 +305,10 @@ track, instruction language, stored level, confirmed word, or account state.
 
 - For status, use the truthful block above. Do not reveal connector-internal
   account or installation identities.
+- A reply to an explicit setup, status, or control command is a control
+  reply: it carries no teaching item and no teaching footer, even when
+  teaching context is available. The next ordinary reply may teach only if
+  this root task remains eligible and its fresh ordered reads succeed.
 - Recognize only the public grammar in `controls-v1.md`.
 - Select the setup transport from the actual host capability, as defined in
   `references/connection-and-authority-v1.md`. Hosted ChatGPT uses the
@@ -227,8 +324,12 @@ track, instruction language, stored level, confirmed word, or account state.
   call `yipyapPair` once. Never retry an ambiguous redemption,
   reveal or request the returned session credential, or treat pairing as proof
   that Learning Mode or teaching context is available.
-- Do not execute an on/off request from the provider host. Explain that
-  Learning Mode is an account-holder action on a YipYap-controlled surface.
+- Do not mutate account-held Learning Mode from the provider host. On
+  `YipYap off`, `pause`, or a clear request to stop mixing languages, stop
+  mixing and all YipYap calls for the rest of this root task, with
+  no read for the control reply. Preserve account settings. Explain that the
+  app controls Learning Mode across tasks. `YipYap on` cannot undo this
+  task-local pause; a fresh root task may check the account again.
 - When local pairing returns `identity_unknown`, do not stop at an unknown-error
   label. First explain that the code must come from the matching Codex or Claude
   Code setup choice, and that ChatGPT authorization codes cannot pair a local
@@ -275,9 +376,10 @@ track, instruction language, stored level, confirmed word, or account state.
 - The fixed provider connector has no `teaching.write` operation. Persistent
   level controls are recognized but must be completed on a YipYap-controlled
   surface; do not simulate or queue them.
-- `more`, `less`, and `pause` remain unavailable until the owner publishes the
-  account learning-session and paused-state contract. A provider task boundary
-  is not permission to invent that lifecycle.
+- `more` and `less` remain unavailable until the owner publishes the account
+  learning-session contract. The `pause` control above is only a local
+  stop-for-this-task preference; it does not define or mutate the account
+  learning session.
 - Reject unknown levels instead of clamping. Levels 9 and 10 remain unavailable
   until the teaching owner clarifies their cumulative dose.
 
@@ -307,27 +409,57 @@ track, instruction language, stored level, confirmed word, or account state.
 
 When all bootstrap gates pass:
 
+Start an ordinary teaching reply with the user's answer. Do not narrate
+connector reads, level or cap decisions, item selection, or footer mechanics:
+that process prose is GREEN, consumes the verified dose, and does not help
+answer the user's request.
+
 1. Read the verified instruction language and script, active target-language
    track, stored level, and contract versions. Never infer them from device
    locale or chat. If the active track or instruction language is absent or
    unsupported, use effective L0.
-2. Draft the correct answer in the instruction language first.
+2. Plan the answer's facts and intent in the instruction language first; this
+   is not final wording. Compose the rendered GREEN prose from scratch to the
+   verified level dose rather than inserting target nouns into an English
+   draft. At levels 4 to 7, whose dose puts an item in every GREEN sentence,
+   give each GREEN sentence its item as you write it, beginning with the
+   first: the opening sentence that frames or sums up the answer is the one
+   most often left bare, and it takes an item like any other. At every other
+   level the verified dose stands unchanged. At L7, at most two
+   instruction-language lines survive and every other GREEN sentence is
+   wholly target-language with one item. FROZEN data and RED instructions
+   keep their protected form.
 3. Apply the whole-reply L0 incident rule when required; otherwise classify
    content in RED, FROZEN, then GREEN precedence and mix only GREEN.
-4. Supply only the two content-free zone booleans to the context read.
+4. Keep the RED/mostly-FROZEN classification local; the context read carries
+   no reply-zone flags.
 5. Prefer entries returned by that read, especially due, familiar, learning,
    or otherwise reusable items. Use each supplied `target`, `meaning`,
    `standing`, and `isNew` exactly as supplied; do not translate, canonicalize,
    expand, or repair it.
 6. The AI may generate the best context-relevant target-language words or
    phrases needed to complete the verified dose. Give each generated item a
-   concise meaning in the verified instruction language. The total number of
+   concise meaning in the verified instruction language, and give a
+   generated noun the article or determiner its own language requires, so
+   the item replaces the whole noun phrase. Remove any preceding
+   instruction-language determiner or quantifier when making that replacement;
+   never render one immediately before an article-bearing target item. Before
+   finalizing, replace each target item with its exact gloss in the whole
+   sentence. If the instruction-language sentence then sounds ungrammatical,
+   rewrite the sentence around the item or choose a different item. Do
+   this check silently, before the sentence is shown: the visible reply
+   never retracts, restarts or corrects one of its own sentences ("let me
+   fix that"); it contains only the settled wording. The total number of
    newly introduced supplied plus generated items must remain within the
    returned `newIntroductionCap` and the exact level quota.
 7. Apply the placement, gloss, false-friend, and restatement rules. Never exceed
-   a cap to make a reply feel more educational. Before settling each user-visible
-   root reply, audit its rendered body against the verified level's exact GREEN
-   quota, including progress updates and final summaries. At L4, each GREEN
+   a cap to make a reply feel more educational. Before settling each final
+   response, audit its rendered body against the verified level's exact GREEN
+   quota, its summary lines included; progress and commentary messages carry
+   no items and are not audited. At L7, check the two instruction-language
+   survivor lines and render every other GREEN sentence wholly in the target
+   language; English sentences with only swapped nouns do not meet L7. At L4,
+   each GREEN
    sentence needs one target-language item; one item in a multi-sentence reply
    or a footer alone does not meet that dose. Count rendered uses, not only
    distinct newly introduced items. A heading, bold status summary, bullet,
@@ -343,6 +475,75 @@ When all bootstrap gates pass:
    command, click a control, change a setting, or take another physical action
    remains entirely RED, including the prose that introduces a code block;
    put any useful teaching item in a separate GREEN explanation.
+   The dose also goes missing in four ways that break no rule on paper: a
+   reply that moves its explanation into tables, step lists, diff fences, or
+   labels; a sentence left bare because the introduction cap is already
+   spent; a repeated item that loses its gloss; and a short line (the opening
+   verdict, a bold lead-in, a one-line conclusion, a connective) passed over
+   because it does not look like a sentence. Guard against all four. Tables,
+   step lists, code, and diff fences carry no dose. When a house style or an
+   instruction file asks for one, give it the data and keep every reason
+   (what the table shows, why a step matters, what was decided, what is kept
+   or lost) in a GREEN sentence beside it instead of compressing it into
+   cells, labels, or fence lines. A short verdict, lead-in, conclusion, or
+   connective is a GREEN sentence like any other: give it one item or fold it
+   into its neighbor, and leave out lines that only narrate your own reads or
+   process. When the cap is spent, meet the sentence quota by repeating an
+   item already rendered in this reply or by using a fitting supplied entry;
+   a repeat consumes no introduction slot. An item names something the
+   sentence is already about: never add a sentence, clause, comparison, or
+   metaphor only to carry one, and prefer repeating a fitting item to
+   reaching for an unrelated supplied entry. The provider surface cannot
+   record a learner's confirmation, so render every use of an item, repeats
+   included, in italics followed by its gloss in parentheses. A supplied
+   target keeps every word, including its article: let the item take the
+   place of the noun together with any determiner in front of it, and never
+   stack a determiner (a, the, each, either, that, no, another) on it. The
+   quota never reaches into RED: a sentence that tells the learner to do
+   something stays without an item even when it gives a reason. Do not call
+   ordinary prose ambiguous in order to leave it bare: ambiguity means real
+   doubt about whether content is a command, value, warning, or physical
+   action. A summary, correction, plan, or offer carries no such doubt and is
+   GREEN.
+   Final audit, in this order, on the final response before the proposal
+   flush. (a) Instructions and values: find every sentence that tells the
+   learner to run, check, click, type, change, or otherwise do something,
+   including one that only ends in such a clause after an explanation
+   ("..., so check those before removing it"), and every sentence that
+   states a flag, option, limit, or value that something the learner runs
+   requires ("capital -D is required because ..."). That whole sentence is
+   RED and carries no item: give the instruction or value its own sentence,
+   or take the item out. (b) Cap: count the distinct items rendered in this reply so
+   far that are generated or supplied with `isNew: true`. If the reply holds
+   RED or is mostly FROZEN, halve the verified level-band cap once by floor
+   division, with a floor of one at active levels; if both apply, still halve
+   only once. The effective cap is the lesser of that local result and the
+   returned `newIntroductionCap`; never raise the returned cap. When the
+   count is above the cap, replace the surplus with repeats of an item
+   already rendered; a cap of one means one. (c) Quota: read the message one
+   sentence at a time. At L4
+   every sentence that is not RED or FROZEN shows one item, and at another
+   level it shows that level's exact dose. A plain factual sentence, a
+   status line, a one-line verdict (the first sentence of the final reply
+   included), and the prose just before or after a table each count as
+   their own sentence: an item in the next sentence or
+   in a table cell does not cover them. Where an item is missing, take the
+   first that fits: a repeat of an item already rendered that names what
+   the sentence is about; a supplied entry that names it literally; a
+   generated item while the cap allows. A supplied entry that the sentence
+   would have to turn into a metaphor or comparison ("the box of loose
+   objects", "the card of a branch") does not fit: leave it unused, and
+   generate one fitting item and repeat it instead. Failing all three, fold
+   the sentence into its neighbor without losing what it says. A line sent before this reply's context
+   read returned carries no item. (d) Form: every item is in italics and is
+   followed by its meaning in parentheses. Compare each gloss with the
+   supplied `meaning` character for character, article included: a
+   supplied "the X" is never rendered as "X". The item stands in for the
+   whole noun phrase, its own article included, so neither a determiner nor
+   an adjective sits in front of it, and a generated noun is never left
+   bare after an instruction-language determiner ("neither X", "that X"). A target-language word used as an opener, greeting, or
+   aside is an item too: it takes italics and a gloss and counts against
+   the cap, or it is left out.
 8. Start with an empty reply-local set and add only generated items actually
    present in the final visible draft. When the fresh status grants
    `lexicon.propose`, make the bounded best-effort flush described by the
@@ -388,15 +589,18 @@ non-fatal exception: it does not invalidate fresh teaching reads or the reply.
   inside the same provider reply is presentation, not connector transmission
   or learner evidence.
 - `providerSubmitLearnerEvent` admits exactly `item_proposed`, `item_edited`,
-  `item_archived`, `item_rendered`, and `playback_completed`. It never admits
+  `item_archived`, `item_rendered`, and `playback_completed`; the hosted
+  connector splits the same five kinds into one tool each. Neither admits
   `response_submitted` or `answer_revealed`, and this adapter never requests
   `events.response`.
-- During ordinary teaching, use that tool only for `item_proposed` entries from
-  the bounded pending set and only when `lexicon.propose` is freshly granted.
-  The other four admitted kinds still require a separately reviewed, explicit
-  learner action whose scope, closed payload, and idempotency requirements all
-  pass. Never call the tool during bootstrap, restoration, model-inferred
-  assessment, or to report that text was rendered.
+- During ordinary teaching, write only `item_proposed` entries from the
+  bounded pending set (`providerSubmitLearnerEvent` locally,
+  `providerProposeLexiconItem` hosted), and only when `lexicon.propose` is
+  freshly granted. The other four admitted kinds, through either tool shape,
+  still require a separately reviewed, explicit learner action whose scope,
+  closed payload, and idempotency requirements all pass. Never call a write
+  tool during bootstrap, restoration, model-inferred assessment, or to report
+  that text was rendered.
 - Keep no shadow file, database, connector cache, environment value, transcript
   log, or durable retry queue. The maximum-12 reply-local set is intentionally
   lossy and is fully discarded after its current-reply attempt; do not promise

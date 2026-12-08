@@ -33,8 +33,10 @@ prove that the current reply may be mixed.
 The local provider bridge exposes
 exactly one explicit pairing bootstrap plus five
 authenticated provider operations at a fixed production service origin.
-Hosted ChatGPT exposes only the five authenticated operations; its setup uses
-the provider's OAuth flow, not a sixth remote tool:
+The hosted account connector (ChatGPT and claude.ai) has no pairing tool; its
+setup uses the provider's OAuth flow. It exposes the same four reads and
+replaces `providerSubmitLearnerEvent` with one write tool per admitted event
+kind (second table):
 
 | Operation | Purpose | Ordinary rendering |
 | --- | --- | --- |
@@ -42,8 +44,21 @@ the provider's OAuth flow, not a sixth remote tool:
 | `providerReadConnectionStatus` | Fresh binding, provider, scope, and convergence attestation | First read |
 | `providerReadTeachingSettings` | Bounded track, language/script, stored level, revision, and version | Second read |
 | `providerReadTeachingContext` | Generic readiness gate plus at most 12 eligible target/gloss entries | Third read |
+| `providerReadTeachingCycle` | Local connector only: the three reads above in one call, in order, inside the connector; calls no new service operation | The read cycle on the local connector |
 | `providerReadLexiconProjection` | Explicit legacy bounded page or one versioned recent/summary My Lexicon read | Never automatic; exact command only |
-| `providerSubmitLearnerEvent` | Closed provider event; ordinary teaching may use only bounded `item_proposed` membership sync | After a teaching-ready draft only; never gates the reply |
+| `providerSubmitLearnerEvent` | Local connector: closed provider event; ordinary teaching may use only bounded `item_proposed` membership sync | After a teaching-ready draft only; never gates the reply |
+
+| Hosted write tool | Event kind | Ordinary rendering |
+| --- | --- | --- |
+| `providerProposeLexiconItem` | `item_proposed`, flat arguments `workflowHandle`, `languageTag`, `script`, `target`, `meaning` | After a teaching-ready draft only; never gates the reply |
+| `providerEditLexiconItem` | `item_edited` | Never during ordinary teaching |
+| `providerArchiveLexiconItem` | `item_archived` | Never during ordinary teaching |
+| `providerReportItemRendered` | `item_rendered` | Never during ordinary teaching |
+| `providerReportPlaybackCompleted` | `playback_completed` | Never during ordinary teaching |
+
+Call only tools the connector lists. A hosted connector that still lists
+`providerSubmitLearnerEvent` instead of the per-kind tools takes that tool's
+shape with the handle added (teaching procedure).
 
 The app's AI-connections flow creates the short, single-use pairing code. On an
 explicit local-connector setup request, `yipyapPair` normalizes and redeems that code exactly
@@ -88,6 +103,16 @@ and clears pending proposals. The local connector returns no such field and
 continues to enforce its process-memory coherence guard; never add a handle to
 its closed input shapes.
 
+One host session can expose both connectors at once: the plugin's local
+connector, recognizable by `yipyapPair` in its tool set, and a hosted account
+connector, which has no `yipyapPair`. When both are present, use
+the local plugin connector for every YipYap call in that session and leave the
+hosted one unused. Never split one status → settings → context cycle, or its
+proposals, across the two: each enforces its own coherence guard and the
+hosted handle must never reach the local connector. Use the hosted connector
+only in a session that exposes no local plugin connector. A status or receipt
+report names which connector it read.
+
 Every authenticated provider request reauthenticates the credential. Do not
 treat possession, a previous
 success, or cached data as Connected. Missing local configuration is Not set
@@ -97,9 +122,10 @@ verified is Authorized but unverified. Every non-ready state uses effective L0.
 
 ## Read-first teaching boundary
 
-For every potentially mixed root reply, including bootstrap and restore, use
-the three ordered reads above. The context request may contain `redPresent` and
-`mostlyFrozen` booleans and nothing from the conversation. A non-null context is usable only when its
+For every potentially mixed root reply while this root task remains eligible,
+use the three ordered reads above. The local context request has no arguments;
+the hosted request carries only the current workflow handle. Classify the
+reply and apply its introduction-cap reduction locally. A non-null context is usable only when its
 contract, language, script, stored level, cap, entries, and settings agreement
 all validate. Context `null` is the single generic unavailable result; do not
 infer whether Learning Mode, settings, a track, or another private gate caused
@@ -113,6 +139,9 @@ teaching eligibility, reconstruct vocabulary from history, create an offline
 queue, or promise replay.
 
 ## Independent My Lexicon read boundary
+
+A task-local chat pause blocks even explicit account reads for the rest of
+that root task. The static help route remains available without a call.
 
 The exact `yip new`, `yip new day`, `yip new week`, and `yip summary` controls
 are explicit account-data reads, not teaching cycles. After exact command
@@ -198,7 +227,7 @@ and verified settings; successful context replaces it with a proposal guard
 containing only the digest, raw binding, verified target track, and a remaining
 count capped at two. Neither contains reply text or a pending vocabulary tuple.
 A new status cycle, pairing, completion, or any failure clears the applicable
-guard. Every potentially mixed reply must begin a new three-read cycle, so no
+guard. Every teaching-eligible potentially mixed reply begins a new three-read cycle, so no
 guard can authorize teaching in a later reply.
 
 ## Learner truth
@@ -211,20 +240,22 @@ best-effort `item_proposed` record for generated vocabulary membership and
 provider provenance. No response-submission or answer-reveal producer is
 authorized by this Skill.
 
-`providerSubmitLearnerEvent` is not a general persistence channel. Its provider
-schema admits exactly `item_proposed`, `item_edited`, `item_archived`,
-`item_rendered`, and `playback_completed`. It never admits
-`response_submitted` or `answer_revealed`, and the adapter never requests
-`events.response`. During ordinary teaching the tool may send only
-`item_proposed`, only from the exact bounded pending tuples, and only when fresh
-status grants `lexicon.propose`. The remaining four admitted kinds require a
+`providerSubmitLearnerEvent` is not a general persistence channel, and neither
+are the hosted per-kind write tools. Together they admit exactly
+`item_proposed`, `item_edited`, `item_archived`, `item_rendered`, and
+`playback_completed`. They never admit `response_submitted` or
+`answer_revealed`, and the adapter never requests `events.response`. During
+ordinary teaching the Skill may send only `item_proposed`
+(`providerSubmitLearnerEvent` locally, `providerProposeLexiconItem` hosted),
+only from the exact bounded pending tuples, and only when fresh status grants
+`lexicon.propose`. The remaining four admitted kinds require a
 separately reviewed explicit learner action plus the necessary scope, closed
 shape, idempotency, tenant, and evidence rules. Never derive an `item_rendered`,
 `playback_completed`, response, reveal, grade, or learner-state claim from chat,
 rendering, playback, or model judgment.
 
-Proposal sync is deliberately lossy. Attempt at most two oldest reply-local
-tuples per teaching-ready reply and stop on the first failure. Then discard the
+Proposal sync is deliberately lossy. Attempt at most the oldest reply-local
+tuple per teaching-ready reply. Then discard the
 entire set, including failed or unattempted entries. Missing scope, delay,
 refusal, timeout, malformed receipt, overflow, or task end never fails teaching
 and never creates a replay promise. The service, not the provider, canonicalizes

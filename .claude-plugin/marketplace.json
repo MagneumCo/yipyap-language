@@ -1,9 +1,9 @@
 {
   "name": "yipyap",
   "owner": {
-    "name": "MagneumCo"
+    "name": "Magneum Industries LLC"
   },
-  "description": "Official YipYap (Language) plugins from MagneumCo.",
+  "description": "Official YipYap (Language) plugins from Magneum Industries LLC.",
   "plugins": [
     {
       "name": "yipyap-language",

@@ -1,7 +1,6 @@
 # Golden rules — YipYap (Language) public distribution
 
-This repository inherits BDI Labs' repository standard. Its public-specific
-rules are:
+This generated repository follows YipYap's public release rules:
 
 14. **Generated means generated.** Release payloads come only from the reviewed
     exporter and exact allowlist; never patch public output by hand.
@@ -29,7 +28,7 @@ rules are:
     contract's bounded BCP 47 tag plus explicit matching script, not a Spanish-
     or English-only allowlist. Generated proposal state contains only a
     maximum-12 reply-local exact track/target/meaning tuple set; flush at most
-    two entries per ready reply, discard the full set, never retain a transcript
+    one entry per ready reply, discard the full set, never retain a transcript
     or learner evidence, and never fail teaching because capture was delayed or
     lost. Bounded process-memory binding guards may protect that one read/write
     cycle but never become teaching authority, content storage, or durability.

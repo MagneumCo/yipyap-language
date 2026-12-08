@@ -1,5 +1,16 @@
 # YipYap (Language)
 
+When enabled on supported Claude Code and Codex hosts, this plugin loads in
+root tasks. While your YipYap account has Learning Mode on and a level above
+0, it can mix target-language words into ordinary replies. It contacts the
+YipYap service before each teaching-eligible final reply to check current
+account settings and limited vocabulary context, and may save one
+proposed new word per reply to your personal My Lexicon. It stops automatic
+service calls after a verified level 0 or unavailable teaching context; a chat
+`pause`, `YipYap off`, or clear request to stop mixing ends all YipYap calls
+for the rest of that root task. These chat controls do not change account-held
+Learning Mode.
+
 YipYap is one provider-neutral language-learning Skill for Claude
 and ChatGPT/Codex. The AI is the conversational teacher: it prefers bounded
 vocabulary supplied by YipYap and may generate useful new target-language
@@ -12,8 +23,13 @@ The hosted YipYap connector is the primary product surface: claude.ai, the
 Claude mobile app, and ChatGPT connect to `https://api.magneum.co` directly,
 and the service carries the same teaching procedure as instructions and a
 prompt. This plugin is the developer-host add-on for Claude Code and Codex,
-where a packaged Skill and lifecycle hook can run locally. Both surfaces share
-one teaching meaning.
+where a packaged Skill and lifecycle hook can run locally. Claude Code
+2.1.290 or later also loads a small mod that places the packaged Skill text in
+the root system prompt. On tool calls, the mod checks the tool name and agent
+ID and denies YipYap Connector operations from subagents and teammates. Root
+tool calls pass through. The mod reads only the packaged Skill file; it does
+not inspect tool arguments, call the connector, inspect account state, or
+store conversation content. Both surfaces share one teaching meaning.
 
 A new or disconnected installation is safe by default: it operates at
 effective level L0 and introduces no YipYap teaching items.
@@ -63,8 +79,8 @@ Installation makes the shared Skill and connector available. It does not:
 - authorize the model to grade, promote, or save learner activity.
 
 The connector reads fresh, bounded account projections when the current host
-and account are ready. Ordinary reply shaping starts with connection status,
-teaching settings, and teaching context reads. After a valid draft, the Skill
+and account are ready. Teaching-eligible reply shaping starts with connection
+status, teaching settings, and teaching context reads. After a valid draft, the Skill
 may best-effort sync a maximum-12, exact-tuple-deduplicated ephemeral set of
 generated vocabulary through `item_proposed`; sync never gates teaching.
 
@@ -75,7 +91,8 @@ normalization vectors are conformance coverage, not the product boundary. A
 host that cannot reliably render the selected contract-valid pair fails that
 reply closed instead of inferring from locale or substituting a language.
 
-The provider event tool admits only
+The provider event tools (the local `providerSubmitLearnerEvent`, and one tool
+per kind on the hosted account connector) admit only
 `item_proposed`, `item_edited`, `item_archived`, `item_rendered`, and
 `playback_completed`. Review-only `response_submitted` and `answer_revealed`
 are structurally unavailable to provider hosts; no adapter requests
@@ -90,7 +107,7 @@ only these bounded claims:
 
 | Surface | Startup behavior |
 | --- | --- |
-| Claude Code or Cowork | A supported host may run the packaged, trusted `SessionStart` carrier. When it does, the carrier invokes the shared Skill for a fresh root task or restores it after continuation. Installation alone is not evidence that the carrier ran. |
+| Claude Code 2.1.290 or later | When mods are enabled, the packaged mod supplies the shared Skill text to the root prompt. The separate trusted `SessionStart` carrier identifies a fresh task or continuation. Neither delivery is evidence of account connection or teaching readiness. |
 | Claude Chat | Ordinary Claude Chat does not run the packaged lifecycle hook. Use the hosted YipYap connector there; if this plugin is also present, invoke YipYap explicitly. |
 | Codex | A Codex host that supports and runs the packaged lifecycle carrier may bootstrap or restore the shared Skill. Verify the current host before claiming automatic startup. |
 | ChatGPT | ChatGPT does not run Codex lifecycle hooks. Invoke YipYap explicitly; the connected public-directory experience also depends on the app-owned remote MCP service. |
@@ -99,7 +116,7 @@ When a carrier is disabled, untrusted, skipped, unsupported, or fails, the
 Skill remains explicitly invocable. The plugin must not claim automatic
 startup merely because it is installed, enabled, or selected by the host.
 
-## Three Claude use cases
+## Three local-host use cases
 
 1. **Check setup truth.** Ask, “Use YipYap to show my current setup
    status.” The reply separates installation, startup, connection, stored
@@ -115,8 +132,8 @@ startup merely because it is installed, enabled, or selected by the host.
    current-reply level/new/review footer. Otherwise the complete reply remains
    at effective L0.
 
-These examples work through explicit invocation even on a Claude surface that
-does not execute plugin hooks.
+These examples work through explicit invocation even on a host that does not
+execute plugin hooks.
 
 ## Explicit fallback
 
@@ -141,8 +158,7 @@ that credential to the model.
 The Skill contract forbids sending conversation text, prompts, transcripts,
 hidden instructions, files, repository context, embeddings, provider task or
 session identifiers, email addresses, or identity-provider credentials to
-YipYap. The teaching-context request mechanically contains only two content-free
-booleans describing the reply's safety zones, and raw account/installation
+YipYap. The teaching-context request carries no reply text or zone flags, and raw account/installation
 identities are stripped from model output. The closed proposal schema admits
 only target, meaning, and track, but code cannot prove semantically that a model
 did not copy those strings from conversation; compliance therefore also relies
@@ -162,11 +178,30 @@ status/settings/context cycle and one for at most two proposal attempts after
 context. They contain credential digests and raw binding facts that never reach
 the model, plus settings/track/count as needed; they contain no conversation or
 pending vocabulary text, persist nowhere, and clear on a new status cycle,
-pairing, completion, or failure.
+pairing, completion, or failure. It separately remembers only the digest of a
+credential rejected by the service, so that credential is not sent again; a
+newly paired credential may proceed.
+
+The [YipYap privacy notice](https://yipyap.magneum.co/privacy.html) explains
+the account data and retention periods. Personal words and settings remain for
+your account until removed through supported controls or account deletion;
+archiving a word keeps its membership and history. Provider proposals and
+rendering events become eligible for removal after 180 days. In the YipYap
+iPhone app, view words in My Lexicon and use Settings to export your data,
+manage connections and Learning Mode, or start account deletion in Your
+account data. The standard export excludes authentication secrets and some
+internal service records; the privacy notice describes those exclusions and
+the protected recovery copies. Review events become eligible for removal after
+730 days. Account deletion normally completes within 30 days, while protected
+database backups can remain for up to seven days afterward. For help, use the app's verified support case
+and contact [support@magneum.co](mailto:support@magneum.co).
 
 See [SETUP.md](SETUP.md) for runtime, pairing, reconnect, and troubleshooting
 details.
 
-Rights notice: this package is proprietary. Both provider manifests declare
-`LicenseRef-YipYap-Rights-Notice`, which refers to [LICENSE.md](LICENSE.md) in
-this package root.
+Magneum Industries LLC licenses this proprietary client package under the
+[YipYap Client License, version 1.0](LICENSE.md). Both provider manifests use
+`LicenseRef-YipYap-Client-License-1.0`. Ordinary installation, personal and
+paid-work use, and distribution through approved directories are permitted as
+specified there. [NOTICE.md](NOTICE.md) identifies the covered package and
+points to the complete offline license.

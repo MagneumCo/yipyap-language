@@ -43,6 +43,28 @@ level or register from a name. Do not activate levels 9 or 10 until the teaching
 owner clarifies how their cumulative L8 dose is represented in the conformance
 contract.
 
+Within those unchanged doses, use the teaching owner's published cumulative
+content progression when it fits the verified target language and the
+learner's work: L1 adds cognates and concrete nouns with article; L2 adds
+acknowledgments and closers; L3 adds noun phrases and status words; L4 adds
+short present-tense clauses and connectors. At L4 and above, a generated
+item is by default a chunk that the sentence already needs: a short
+present-tense clause of two to four words (a verb with its subject, object or
+complement) or a connector, which may be a single word. Choose a lone noun
+with its article only for a
+sentence where no such chunk fits without changing what the sentence says;
+when a reply generates two or more items, at least one is a chunk unless none
+fits anywhere. A chunk is one item for the
+level dose and new-item cap. Do not force a chunk into an awkward sentence or
+displace a fitting supplied due item; preserve every supplied target and gloss
+exactly. This progression does not authorize mixing RED or FROZEN text or
+assuming Spanish when another track is verified.
+
+Planning the answer's facts in the instruction language does not make that
+draft the final prose. At levels 6–8, compose the required target-language
+GREEN sentences directly to the verified dose; mechanically swapping nouns
+into instruction-language sentences does not satisfy those levels.
+
 ## Ordered reply zones
 
 Classify segments in this precedence:
@@ -81,9 +103,12 @@ Maximum newly introduced items per reply:
 - levels 4–6: 3
 - levels 7–10: 4
 
-If RED content is present or the reply is mostly FROZEN, halve the cap once by
-floor division. If both are true, still halve only once. At active levels the
-halved cap has a minimum of one; level 0 remains zero.
+The context is requested without reply-zone flags. Apply this rule locally:
+if RED content is present or the reply is mostly FROZEN, halve the level-band
+cap once by floor division. If both are true, still halve only once. At active levels
+the halved cap has a minimum of one; level 0 remains zero. The effective
+cap is the lesser of this local result and the returned
+`newIntroductionCap`; never raise a service cap.
 
 ## Glosses
 
@@ -155,14 +180,17 @@ instead of risking an item or meaning crossing accounts or language tracks.
 
 The flush runs before the footer is rendered, never after it.
 After a teaching-ready draft is final and a fresh connection status grants
-`lexicon.propose`, attempt at most the two oldest pending tuples. For each one,
-call the existing `providerSubmitLearnerEvent` operation. On the remote MCP
-profile, include the exact handle echoed by the current reply's non-null
-context:
+`lexicon.propose`, attempt at most the oldest pending tuple: call the proposal
+tool the connector lists for it.
+If that exact status lacks `lexicon.propose`, do not discover or call a proposal
+tool at all. Discard the reply-local set without a write attempt; a new item in
+the draft or a non-null teaching context is not write authority.
+
+On the local connector profile, that is `providerSubmitLearnerEvent` with no
+`workflowHandle`; its closed schema and process-memory guard remain unchanged:
 
 ```json
 {
-  "workflowHandle": "<exact current-reply workflow handle>",
   "event": {
     "kind": "item_proposed",
     "languageTag": "<verified target language tag>",
@@ -172,9 +200,23 @@ context:
 }
 ```
 
-For the local connector profile, omit `workflowHandle`; its closed schema and
-process-memory guard remain unchanged. Never display or persist a remote
-handle, and never reuse it in a later reply.
+On the remote MCP profile, that is `providerProposeLexiconItem`, with flat
+arguments and the exact handle echoed by the current reply's non-null context:
+
+```json
+{
+  "workflowHandle": "<exact current-reply workflow handle>",
+  "languageTag": "<verified target language tag>",
+  "script": "<verified target script>",
+  "target": "<rendered item>",
+  "meaning": "<instruction-language meaning>"
+}
+```
+
+A remote connector that lists `providerSubmitLearnerEvent` instead takes the
+local shape with `workflowHandle` added beside `event`. Never call an unlisted
+tool. Never display or persist a remote handle, and never reuse it in a later
+reply.
 
 Treat a proposal receipt only as success or failure; never use returned item or
 event details as teaching context or learner state. On the first refusal,
@@ -203,15 +245,18 @@ confidence, or provider inference. `more`, `less`, and `pause` are session-only.
 A move outside the ladder is a no-op. Crossing into an opt-in level without the
 learner naming it is refused.
 
-`pause` is a separate session mixing suspension, not a stored level mutation.
-The v1 effective-level vector preserves both stored and effective level, while
-owner prose also calls pause "session-only level 0." Do not serialize or infer
-a pause wire shape until the teaching owner resolves that mismatch. `more`,
-`less`, and pause are non-persistent, but v1 does not define the account
-learning-session lifecycle. Do not equate it with a provider task boundary;
-require the reviewed app contract to define creation, resumption, and reset.
-Until that contract exists, the connected profile recognizes but does not
-apply `more`, `less`, or `pause`.
+`pause` in the owner corpus describes a session mixing suspension, not a
+stored level mutation. The v1 effective-level vector preserves both stored
+and effective level, while owner prose also calls pause "session-only level
+0." Do not serialize or infer a pause wire shape until the teaching owner
+resolves that mismatch. `more`, `less`, and formal account-session pause are
+non-persistent, but v1 does not define the account learning-session lifecycle.
+Do not equate it with a provider task boundary; require the reviewed app
+contract to define creation, resumption, and reset. Until that contract
+exists, the connected profile does not apply `more` or `less` and does not
+claim account-session pause. A chat request to stop mixing instead sets a
+provider-native suppression for the rest of this root task; no account state
+or stored/effective level changes.
 
 ## Promotion and production
 
@@ -240,8 +285,8 @@ log, score, or admit the learner's conversation text as YipYap evidence.
 
 ## Per-reply transparency footer
 
-The additive `yipyap.chat-help-footer.v1` contract in
-`chat-help-footer-v1.json` owns this presentation grammar. Advertise the hint
+The additive `yipyap.chat-help-footer.v3` contract in
+`chat-help-footer-v3.json` owns this presentation grammar. Advertise the hint
 only when this host implements the matching exact `YipYap help` command. The
 menu and hint ship together; an older installation cannot claim support.
 

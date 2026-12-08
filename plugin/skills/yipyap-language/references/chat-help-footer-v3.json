@@ -1,6 +1,6 @@
 {
-  "schema": "yipyap.chat-help-footer.v1",
-  "version": 1,
+  "schema": "yipyap.chat-help-footer.v3",
+  "version": 3,
   "authority": "YipYap",
   "scope": "static-help-and-footer-presentation",
   "help": {
@@ -15,8 +15,9 @@
     "proposals": false,
     "accountStateClaims": false,
     "menuLanguage": "en-US",
-    "menu": "YipYap help\n\nAvailable in chat:\nYipYap help — Show this menu; no account connection needed.\nYipYap status — Check this host's connection and teaching readiness.\nyip new — Personal words from the last seven days, split into last 24 hours and earlier.\nyip new day — Personal words from the last 24 hours.\nyip new week — Personal words from the last seven days, in one group.\nyip summary — Personal My Lexicon counts, not learning scores.\nStatus can report Not set up or Unavailable; vocabulary reads require an available authorized connection.\nYipYap update status — Check the signed update channel only where the trusted updater is available; does not install an update.\n\nComplete in the YipYap app:\nYipYap on / YipYap off — Learning Mode; chat provides guidance only.\nset_level <0..8> / level_up / level_down — Stored level; chat provides guidance only.\nAccount connection, disconnection, language selection and account settings use the app's controls or setup walkthrough.\n\nUnavailable:\nmore / less / pause — Await the account-session contract.\nLevels 9 and 10 — Await the teaching contract.\n\nUse each command as a separate message, exactly as shown.\nExample: YipYap status\nExample: yip new day\nExisting LL, Yip-Yap and Yip Yap status/mode aliases retain their original behavior; they do not create help aliases.",
-    "nextOrdinaryReply": "fresh-status-settings-context-cycle"
+    "menu": "YipYap help\n\nAvailable in chat:\nYipYap help — Show this menu; no account connection needed.\nYipYap status — Check this host's connection and teaching readiness.\nyip new — Personal words from the last seven days, split into last 24 hours and earlier.\nyip new day — Personal words from the last 24 hours.\nyip new week — Personal words from the last seven days, in one group.\nyip summary — Personal My Lexicon counts, not learning scores.\nStatus can report Not set up or Unavailable; vocabulary reads require an available authorized connection.\nYipYap update status — Check the signed update channel only where the trusted updater is available; does not install an update.\npause — Stop YipYap mixing and calls for this task; account Learning Mode stays unchanged.\nYipYap off — The same task-local stop; it does not turn off account Learning Mode.\nA clear request to stop YipYap in this task works too; no special phrase is required.\nAfter a stop, status, vocabulary, setup and update requests make no YipYap calls in this task.\n\nComplete in the YipYap app:\nAccount Learning Mode on/off — Change it in the YipYap app; chat cannot change the account setting.\nset_level <0..8> / level_up / level_down — Stored level; chat provides guidance only.\nAccount connection, disconnection, language selection and account settings use the app's controls or setup walkthrough.\n\nUnavailable:\nmore / less — Await the account-session contract.\nLevels 9 and 10 — Await the teaching contract.\n\nUse listed commands as separate messages, exactly as shown. A clear ordinary-language request can also stop YipYap for this task.\nExample: YipYap status\nExample: yip new day\nExisting LL, Yip-Yap and Yip Yap status/mode aliases retain their original behavior; they do not create help aliases.",
+    "nextOrdinaryReply": "fresh-status-settings-context-cycle-unless-task-stopped",
+    "afterTaskStop": "static-no-call-help-allowed-without-reset"
   },
   "retainedAliases": {
     "status": [
@@ -37,7 +38,6 @@
       "Yip Yap on"
     ],
     "modeOff": [
-      "YipYap off",
       "LL off",
       "LL disable",
       "Yip-Yap off",
@@ -50,8 +50,7 @@
     ],
     "unavailableSession": [
       "more",
-      "less",
-      "pause"
+      "less"
     ],
     "unavailableLevels": [
       9,
@@ -115,16 +114,37 @@
     "overflow": "drop-both-target-lists-together",
     "compactOverflow": "omit-footer-never-truncate-or-alter-fields",
     "style": "one-plain-text-line-no-banner-emoji-bold-or-extra-explanation",
-    "eligibility": "existing-complete-fresh-teaching-context-and-supported-level",
+    "eligibility": "existing-complete-fresh-teaching-context-supported-level-and-task-not-stopped",
     "availability": "only-when-this-host-implements-this-help-command",
     "noFooterFor": [
       "static-help",
       "explicit-lexicon-read",
       "non-teaching-ready",
-      "subagent"
+      "subagent",
+      "task-stop",
+      "task-stopped"
     ],
     "counts": "unchanged-current-reply-rendered-items-not-learner-truth",
     "listDelimiter": ", ",
     "unsafeTargetLists": "omit-both-lists-if-targets-contain-line-breaks-controls-commas-or-footer-delimiters"
+  },
+  "taskStop": {
+    "scope": "current-root-provider-task-only",
+    "exactCommands": [
+      "pause",
+      "YipYap off"
+    ],
+    "naturalLanguage": "unambiguous-learner-request-to-stop-YipYap-in-this-task-not-substring-matching",
+    "priority": "before-account-reads-including-startup-and-restore",
+    "acknowledgement": "plain-language-no-teaching-footer-or-account-state-claim",
+    "effect": "stop-mixing-and-all-YipYap-connector-updater-and-proposal-calls-through-task-end",
+    "pendingProposals": "discard-without-flush",
+    "accountLearningModeMutation": false,
+    "storedLevelOrDoseMutation": false,
+    "accountSessionMutation": false,
+    "state": "provider-native-ephemeral-root-task-state-only",
+    "restore": "retain-known-stop; if-task-state-unavailable-fail-closed-with-no-YipYap-calls",
+    "resume": "new-root-task-only-with-fresh-read-cycle-if-account-mode-permits",
+    "afterStopControls": "no-YipYap-calls-even-for-status-lexicon-setup-or-update-requests-in-this-task"
   }
 }

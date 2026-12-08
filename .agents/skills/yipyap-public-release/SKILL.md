@@ -10,7 +10,7 @@ or manufacture a release record.
 
 For release review:
 
-1. Verify `release/latest.json` and `release/latest.sig` with a BDI Labs public
+1. Verify `release/latest.json` and `release/latest.sig` with a YipYap release public
    key pinned independently of this repository before trusting any tag, URL,
    digest, sequence, version, or expiry.
 2. Bind the immutable archive, manifest, and manifest signature to that signed
